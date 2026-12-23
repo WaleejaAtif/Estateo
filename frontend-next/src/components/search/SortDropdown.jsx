@@ -1,0 +1,1 @@
+export default function SortDropdown({ value = "newest", onChange = () => {} }) { return <select value={value} onChange={e => onChange(e.target.value)}><option value="newest">Newest first</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option></select>; }

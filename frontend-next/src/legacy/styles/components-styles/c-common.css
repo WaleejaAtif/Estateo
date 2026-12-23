@@ -1,0 +1,609 @@
+/* === Common: Button === */
+.tn-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-family: var(--font-sans);
+  font-weight: 600;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease,
+    box-shadow 0.2s ease, opacity 0.2s ease;
+  white-space: nowrap;
+}
+
+.tn-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.tn-btn--full {
+  width: 100%;
+}
+
+.tn-btn--sm {
+  padding: 7px 14px;
+  font-size: 0.8rem;
+}
+
+.tn-btn--md {
+  padding: 10px 18px;
+  font-size: 0.88rem;
+}
+
+.tn-btn--lg {
+  padding: 13px 24px;
+  font-size: 0.96rem;
+}
+
+.tn-btn--primary {
+  background: linear-gradient(135deg, #c9a46b, #9e7944);
+  color: #18130e;
+  border-color: var(--accent-gold-light);
+}
+
+.tn-btn--primary:hover:not(:disabled) {
+  filter: brightness(1.07);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(184, 147, 90, 0.28);
+}
+
+.tn-btn--outline {
+  background: transparent;
+  color: var(--accent-gold);
+  border-color: var(--border-gold);
+}
+
+.tn-btn--outline:hover:not(:disabled) {
+  background: rgba(184, 147, 90, 0.12);
+  color: var(--accent-gold-light);
+}
+
+.tn-btn--ghost {
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text-secondary);
+  border-color: var(--border-subtle);
+}
+
+.tn-btn--ghost:hover:not(:disabled) {
+  color: var(--text-primary);
+  border-color: var(--border-gold);
+}
+
+.tn-btn--danger {
+  background: rgba(185, 62, 62, 0.18);
+  color: #f0a4a4;
+  border-color: rgba(224, 108, 108, 0.45);
+}
+
+.tn-btn--danger:hover:not(:disabled) {
+  background: rgba(185, 62, 62, 0.3);
+}
+
+.tn-btn-spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: tnSpin 0.65s linear infinite;
+}
+
+/* === Common: Form Fields (Input & Select) === */
+.tn-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tn-label {
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.tn-required {
+  color: var(--accent-gold);
+  margin-left: 3px;
+}
+
+.tn-input,
+.tn-select {
+  width: 100%;
+  padding: 11px 14px;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.tn-input::placeholder {
+  color: var(--text-muted);
+}
+
+.tn-input:focus,
+.tn-select:focus {
+  border-color: var(--accent-gold);
+  box-shadow: 0 0 0 3px rgba(184, 147, 90, 0.14);
+}
+
+.tn-field.has-error .tn-input,
+.tn-field.has-error .tn-select {
+  border-color: #d96b6b;
+}
+
+.tn-field.is-disabled {
+  opacity: 0.6;
+}
+
+.tn-field-error {
+  font-size: 0.78rem;
+  color: #eb8e8e;
+}
+
+.tn-field-helper {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+/* === Common: Password Visibility Toggle === */
+.tn-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.tn-input--with-toggle {
+  padding-right: 42px;
+}
+
+.tn-password-toggle {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: color 0.2s ease, background-color 0.2s ease;
+}
+
+.tn-password-toggle:hover {
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.tn-password-toggle:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 1px;
+}
+
+/* === Common: Modal & ConfirmDialog === */
+.tn-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 8, 5, 0.76);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 1400;
+}
+
+.tn-modal {
+  width: 100%;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-gold);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-glass);
+  overflow: hidden;
+}
+
+.tn-modal--sm {
+  max-width: 420px;
+}
+
+.tn-modal--md {
+  max-width: 580px;
+}
+
+.tn-modal--lg {
+  max-width: 820px;
+}
+
+.tn-modal-header {
+  padding: 18px 22px;
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.tn-modal-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  color: var(--text-primary);
+}
+
+.tn-modal-subtitle {
+  margin: 4px 0 0;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.tn-modal-close {
+  background: transparent;
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.tn-modal-close:hover {
+  color: var(--text-primary);
+  border-color: var(--accent-gold);
+}
+
+.tn-modal-body {
+  padding: 22px;
+  overflow-y: auto;
+}
+
+.tn-modal-footer {
+  padding: 14px 22px;
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.tn-confirm-message {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+
+/* === Common: Spinner & Loader === */
+.tn-spinner {
+  display: inline-block;
+  border-radius: 50%;
+  border: 2.5px solid rgba(184, 147, 90, 0.22);
+  border-top-color: var(--accent-gold);
+  animation: tnSpin 0.75s linear infinite;
+}
+
+.tn-spinner--sm {
+  width: 18px;
+  height: 18px;
+}
+
+.tn-spinner--md {
+  width: 28px;
+  height: 28px;
+}
+
+.tn-spinner--lg {
+  width: 42px;
+  height: 42px;
+}
+
+.tn-loader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 48px 20px;
+}
+
+.tn-loader--fullscreen {
+  position: fixed;
+  inset: 0;
+  background: rgba(24, 19, 14, 0.88);
+  backdrop-filter: blur(6px);
+  z-index: 1500;
+}
+
+.tn-loader-text {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+@keyframes tnSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* === Common: Pagination === */
+.tn-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 32px;
+}
+
+.tn-page-btn {
+  min-width: 38px;
+  height: 38px;
+  padding: 0 12px;
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  font-size: 0.86rem;
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
+}
+
+.tn-page-btn:hover:not(:disabled) {
+  border-color: var(--accent-gold);
+  color: var(--text-primary);
+}
+
+.tn-page-btn.active {
+  background: var(--accent-gold);
+  color: #18130e;
+  border-color: var(--accent-gold);
+  font-weight: 600;
+}
+
+.tn-page-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.tn-page-ellipsis {
+  padding: 0 6px;
+  color: var(--text-muted);
+}
+
+/* === Common: EmptyState === */
+.tn-empty-state {
+  text-align: center;
+  padding: 56px 24px;
+  background: var(--bg-surface);
+  border: 1px dashed var(--border-gold);
+  border-radius: var(--radius-md);
+}
+
+.tn-empty-icon {
+  font-size: 2rem;
+  color: var(--accent-gold);
+  margin-bottom: 10px;
+}
+
+.tn-empty-title {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  color: var(--text-primary);
+}
+
+.tn-empty-desc {
+  margin: 0 auto 20px;
+  max-width: 420px;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+/* === DatePicker === */
+.tn-datepicker {
+  position: relative;
+}
+
+.tn-datepicker-control {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.tn-datepicker-display {
+  cursor: pointer;
+  padding-right: 42px;
+}
+
+.tn-datepicker-display:read-only {
+  background-color: var(--bg-surface, #1d1712);
+}
+
+.tn-datepicker-toggle {
+  position: absolute;
+  right: 6px;
+  display: inline-flex;
+  width: 32px;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-secondary, #b5aba0);
+  cursor: pointer;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+.tn-datepicker-toggle:hover:not(:disabled) {
+  background: rgba(184, 147, 90, 0.14);
+  color: var(--accent-gold-light, #d4b27c);
+}
+
+.tn-datepicker-popup {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 60;
+  width: 264px;
+  padding: 12px;
+  border: 1px solid var(--border-subtle, rgba(184, 147, 90, 0.3));
+  border-radius: 12px;
+  background: var(--bg-surface, #282016);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+}
+
+.tn-datepicker-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.tn-datepicker-title {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-primary, #ece5da);
+}
+
+.tn-datepicker-nav {
+  display: inline-flex;
+  width: 28px;
+  height: 28px;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-secondary, #b5aba0);
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.tn-datepicker-nav:hover {
+  background: rgba(184, 147, 90, 0.14);
+  color: var(--accent-gold-light, #d4b27c);
+}
+
+.tn-datepicker-weekdays,
+.tn-datepicker-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+
+.tn-datepicker-weekday {
+  padding: 4px 0;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-align: center;
+  color: var(--text-secondary, #b5aba0);
+}
+
+.tn-datepicker-blank {
+  display: block;
+}
+
+.tn-datepicker-day {
+  display: flex;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-primary, #ece5da);
+  font-size: 0.82rem;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.tn-datepicker-day:hover:not(:disabled) {
+  background: rgba(184, 147, 90, 0.16);
+}
+
+.tn-datepicker-day.is-today {
+  box-shadow: inset 0 0 0 1px rgba(184, 147, 90, 0.55);
+}
+
+.tn-datepicker-day.is-selected {
+  background: linear-gradient(135deg, #d7b782, #b38b50);
+  color: #18120c;
+  font-weight: 700;
+}
+
+.tn-datepicker-day:disabled {
+  opacity: 0.32;
+  cursor: not-allowed;
+}
+
+.tn-datepicker-time {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle, rgba(184, 147, 90, 0.18));
+}
+
+.tn-datepicker-time label {
+  font-size: 0.78rem;
+  color: var(--text-secondary, #b5aba0);
+}
+
+.tn-datepicker-time .tn-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.tn-datepicker-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.tn-datepicker-clear,
+.tn-datepicker-done {
+  padding: 7px 14px;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tn-datepicker-clear {
+  border: 1px solid var(--border-subtle, rgba(184, 147, 90, 0.3));
+  background: transparent;
+  color: var(--text-secondary, #b5aba0);
+}
+
+.tn-datepicker-clear:hover {
+  color: var(--text-primary, #ece5da);
+}
+
+.tn-datepicker-done {
+  border: none;
+  background: linear-gradient(135deg, #d7b782, #b38b50);
+  color: #18120c;
+}

@@ -1,0 +1,1 @@
+export default function MyProfile() { return <section className="page-shell"><span className="eyebrow">ESTATEO DASHBOARD</span><h1>My profile</h1><p className="muted">Dashboard screen scaffold — connect this view to its API service next.</p></section>; }

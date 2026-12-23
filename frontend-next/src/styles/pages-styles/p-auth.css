@@ -1,0 +1,110 @@
+/* === Auth Pages === */
+.tn-auth-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+  background: radial-gradient(
+      circle at top,
+      rgba(184, 147, 90, 0.14),
+      transparent 55%
+    ),
+    linear-gradient(180deg, #18130e 0%, #120e0a 100%);
+  color: var(--text-primary, #f3efea);
+}
+
+.tn-auth-card {
+  width: 100%;
+  max-width: 440px;
+  background: linear-gradient(
+    135deg,
+    rgba(40, 32, 22, 0.94),
+    rgba(24, 19, 14, 0.98)
+  );
+  border: 1px solid var(--border-gold, rgba(184, 147, 90, 0.5));
+  border-radius: var(--radius-md, 12px);
+  padding: 32px 28px;
+  box-shadow: var(--shadow-glass, 0 18px 42px rgba(0, 0, 0, 0.45));
+}
+
+.tn-auth-card--wide {
+  max-width: 560px;
+}
+
+.tn-auth-header {
+  text-align: center;
+  margin-bottom: 24px;
+}
+
+.tn-auth-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  margin-bottom: 14px;
+}
+
+.tn-auth-kicker {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--accent-gold, #b8935a);
+  margin-bottom: 6px;
+}
+
+.tn-auth-header h1 {
+  margin: 0 0 8px;
+  font-family: var(--font-display, Georgia, serif);
+  font-size: clamp(1.55rem, 2.8vw, 2rem);
+  font-weight: 500;
+  color: var(--text-primary, #f3efea);
+}
+
+.tn-auth-header p {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.6;
+  color: var(--text-secondary, #b5aba0);
+}
+
+.tn-auth-recovery-box {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.tn-auth-recovery-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: center;
+}
+
+.tn-auth-back-link {
+  text-decoration: none;
+  font-size: 0.86rem;
+  color: var(--accent-gold, #b8935a);
+}
+
+.tn-auth-back-link:hover {
+  color: var(--accent-gold-light, #d4b27c);
+  text-decoration: underline;
+}
+
+.tn-auth-footer-note {
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(184, 147, 90, 0.16);
+  text-align: center;
+  font-size: 0.78rem;
+  color: var(--text-muted, #8a8075);
+}
+
+@media (max-width: 520px) {
+  .tn-auth-card {
+    padding: 26px 20px;
+  }
+}

@@ -1,0 +1,1 @@
+export default function PropertyFeatures({ property = {} }) { return <div className="property-features"><span>{property.bedrooms || 0} Bedrooms</span><span>{property.bathrooms || 0} Bathrooms</span><span>{property.area?.value || "—"} {property.area?.unit || ""}</span></div>; }
