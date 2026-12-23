@@ -1,0 +1,1 @@
+export default function PendingProperties() { return <section className="page-shell"><span className="eyebrow">ESTATEO DASHBOARD</span><h1>Pending approvals</h1><p className="muted">Dashboard screen scaffold — connect this view to its API service next.</p></section>; }

@@ -1,0 +1,2 @@
+import { useState } from "react";
+export default function SearchBar({ onSearch = () => {} }) { const [query, setQuery] = useState(""); return <form className="search-bar" onSubmit={e => { e.preventDefault(); onSearch(query); }}><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search by city, area or property name" /><button className="button button-dark">Search properties</button></form>; }

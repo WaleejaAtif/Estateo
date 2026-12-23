@@ -1,0 +1,1 @@
+export default function BlogDetails() { return <section className="page-shell"><span className="eyebrow">ESTATEO</span><h1>Journal article</h1><p className="muted">This page is scaffolded and ready for its next implementation step.</p></section>; }

@@ -1,0 +1,70 @@
+const AdminActivityLog = require("../models/AdminActivityLog");
+
+const ACTION_LABELS = {
+    admin_invitation_created: "Invitation Sent",
+    admin_invitation_resent: "Invitation Resent",
+    admin_invitation_cancelled: "Invitation Cancelled",
+    admin_invitation_accepted: "Invitation Accepted",
+    admin_activated: "Admin Activated",
+    admin_deactivated: "Admin Deactivated"
+};
+
+const logAdminActivity = async ({
+    actor = null,
+    action,
+    targetUser = null,
+    targetEmail = "",
+    details = ""
+}) => {
+    try {
+        await AdminActivityLog.create({
+            actor: actor?._id || actor || null,
+            action,
+            targetUser: targetUser?._id || targetUser || null,
+            targetEmail: String(targetEmail || "").toLowerCase().trim(),
+            details: String(details || "").slice(0, 300)
+        });
+    } catch (error) {
+        console.error("Admin activity log failed:", error.message);
+    }
+};
+
+const listAdminActivity = async (req, res) => {
+    try {
+        const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
+        const limit = Math.min(100, Math.max(1, Number.parseInt(req.query.limit, 10) || 20));
+
+        const [logs, total] = await Promise.all([
+            AdminActivityLog.find()
+                .populate("actor", "name email")
+                .populate("targetUser", "name email")
+                .sort({ createdAt: -1 })
+                .skip((page - 1) * limit)
+                .limit(limit)
+                .lean(),
+            AdminActivityLog.countDocuments()
+        ]);
+
+        return res.json({
+            success: true,
+            logs: logs.map((log) => ({
+                ...log,
+                actionLabel: ACTION_LABELS[log.action] || log.action
+            })),
+            pagination: {
+                page,
+                limit,
+                total,
+                totalPages: Math.ceil(total / limit)
+            }
+        });
+    } catch (error) {
+        console.error("Admin activity listing failed:", error.message);
+        return res.status(500).json({
+            success: false,
+            message: "Unable to load admin activity."
+        });
+    }
+};
+
+module.exports = { logAdminActivity, listAdminActivity, ACTION_LABELS };
