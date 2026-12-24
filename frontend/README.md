@@ -1,17 +1,17 @@
-# Estateo Frontend
+# Trades Nexus frontend
 
-React + Vite starter for the Estateo real-estate marketplace.
+This is the Next.js frontend for Trades Nexus. It includes the existing public
+site, authentication flows, and buyer, seller, agent, and admin dashboards.
 
-## Setup
+## Run locally
 
-1. Open this folder in VS Code.
-2. Run `npm install`.
-3. Copy `.env.example` to `.env`.
-4. Keep `VITE_API_URL=http://localhost:5000/api` for local backend development.
-5. Run `npm run dev`.
+1. Copy `.env.example` to `.env.local` and set `NEXT_PUBLIC_API_URL` to the
+   backend API URL.
+2. Install dependencies with `npm install`.
+3. Start Next.js with `npm run dev`.
 
-## Notes
+The app is available at [http://localhost:3000](http://localhost:3000).
+`npm run build` creates the production build, and `npm start` serves it.
 
-- This ZIP provides the frontend structure and starter UI.
-- API service files are prepared for the Estateo backend, but individual pages and workflows still need implementation and testing.
-- Authentication uses cookie credentials (`withCredentials: true`). Ensure backend CORS allows the frontend origin and credentials.
+Existing client-side routes are served through the Next.js App Router catch-all
+so direct links and page refreshes continue to work.

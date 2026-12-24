@@ -121,8 +121,8 @@
 /* Two-Column Layout */
 .tn-properties-layout {
   display: grid;
-  grid-template-columns: 285px minmax(0, 1fr);
-  gap: 28px;
+  grid-template-columns: 250px minmax(0, 1fr);
+  gap: 24px;
   align-items: start;
 }
 
@@ -222,7 +222,14 @@
 .tn-properties-main-section .tn-results-bar strong,
 .tn-properties-main-section .tn-results-header strong,
 .tn-results-saved strong {
-  color: #e2be84;
+  color: #f1d39d;
+  font-size: 1.08em;
+  font-weight: 800;
+}
+
+.tn-properties-page .tn-results-meta {
+  color: #f7f2e9;
+  font-weight: 600;
 }
 
 .tn-properties-main-section select,
@@ -258,7 +265,7 @@
 .tn-properties-results [class*="grid"] {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 22px;
+  gap: 24px;
 }
 
 .tn-properties-results.is-three-col .tn-property-grid,
