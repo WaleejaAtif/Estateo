@@ -5,7 +5,6 @@ const {
     createPlan,
     listPlans,
     getPlan,
-    verifyInstallment,
     updateInstallmentStatus,
     updatePayout,
     getReportSummary,
@@ -46,12 +45,6 @@ router.post(
     protect,
     adminOnly,
     createPlan
-);
-router.patch(
-    "/:id/installments/:installmentId/verify",
-    protect,
-    adminOnly,
-    verifyInstallment
 );
 router.patch(
     "/:id/installments/:installmentId/status",

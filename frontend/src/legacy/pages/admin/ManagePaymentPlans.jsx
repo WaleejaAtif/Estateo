@@ -73,9 +73,6 @@ export default function ManagePaymentPlans() {
 
   const [detail, setDetail] = useState(null);
   const [detailLoading, setDetailLoading] = useState(false);
-  const [verifyTarget, setVerifyTarget] = useState(null);
-  const [verifyForm, setVerifyForm] = useState({ transactionReference: "", evidence: "", notes: "" });
-  const [verifyError, setVerifyError] = useState("");
   const [statusTarget, setStatusTarget] = useState(null);
   const [statusForm, setStatusForm] = useState({ status: "failed", notes: "" });
   const [statusError, setStatusError] = useState("");
@@ -118,8 +115,15 @@ export default function ManagePaymentPlans() {
   }, []);
 
   useEffect(() => {
-    loadPlans();
-    loadSummary();
+    let active = true;
+    Promise.resolve().then(() => {
+      if (!active) return;
+      loadPlans();
+      loadSummary();
+    });
+    return () => {
+      active = false;
+    };
   }, [loadPlans, loadSummary]);
 
   const openCreate = async () => {
@@ -190,35 +194,6 @@ export default function ManagePaymentPlans() {
       // keep list data
     } finally {
       setDetailLoading(false);
-    }
-  };
-
-  const handleVerify = async (event) => {
-    event.preventDefault();
-    if (!verifyTarget || saving) return;
-    if (!verifyForm.transactionReference.trim()) {
-      setVerifyError("Transaction reference is required to verify payment.");
-      return;
-    }
-    setSaving(true);
-    setVerifyError("");
-    try {
-      const response = await paymentPlanService.verifyInstallment(detail._id, verifyTarget._id, {
-        transactionReference: verifyForm.transactionReference,
-        evidence: verifyForm.evidence,
-        notes: verifyForm.notes,
-      });
-      if (!response?.success) {
-        throw new Error(response?.message || "Unable to verify installment.");
-      }
-      setDetail(response.plan);
-      setVerifyTarget(null);
-      setSuccess(response.message || "Installment verified.");
-      await Promise.all([loadPlans(), loadSummary()]);
-    } catch (verifyErr) {
-      setVerifyError(verifyErr?.data?.message || verifyErr?.message || "Unable to verify installment.");
-    } finally {
-      setSaving(false);
     }
   };
 
@@ -366,7 +341,7 @@ export default function ManagePaymentPlans() {
       <DashboardHeader
         breadcrumb="Admin Control Panel"
         title="Payment Plans"
-        subtitle="Create installment plans, verify payments manually, and manage seller payouts."
+        subtitle="Monitor agreed payment plans, review buyer proofs under Payments, and manage seller payouts."
         actions={
           <div style={{ display: "flex", gap: 8 }}>
             <Button variant="secondary" size="sm" onClick={handleExport} loading={exporting}>
@@ -608,17 +583,6 @@ export default function ManagePaymentPlans() {
                             type="button"
                             className="tn-link-btn"
                             onClick={() => {
-                              setVerifyTarget(inst);
-                              setVerifyForm({ transactionReference: "", evidence: "", notes: "" });
-                              setVerifyError("");
-                            }}
-                          >
-                            Verify
-                          </button>
-                          <button
-                            type="button"
-                            className="tn-link-btn"
-                            onClick={() => {
                               setStatusTarget(inst);
                               setStatusForm({ status: "failed", notes: "" });
                               setStatusError("");
@@ -628,19 +592,6 @@ export default function ManagePaymentPlans() {
                           </button>
                         </div>
                       )}
-                      {inst.status === "paid" && (
-                        <button
-                          type="button"
-                          className="tn-link-btn"
-                          onClick={() => {
-                            setStatusTarget(inst);
-                            setStatusForm({ status: "refunded", notes: "" });
-                            setStatusError("");
-                          }}
-                        >
-                          Refund
-                        </button>
-                      )}
                     </td>
                   </tr>
                 ))}
@@ -648,54 +599,6 @@ export default function ManagePaymentPlans() {
             </table>
           </div>
         )}
-      </Modal>
-
-      {/* Verify installment modal */}
-      <Modal
-        isOpen={Boolean(verifyTarget)}
-        onClose={() => !saving && setVerifyTarget(null)}
-        title="Verify Installment Payment"
-        subtitle={verifyTarget ? `${verifyTarget.label || "Installment"} — ${formatAmount(verifyTarget.amount, detail?.currency)}` : ""}
-        closeOnBackdrop={!saving}
-      >
-        <form className="tn-form" onSubmit={handleVerify} noValidate>
-          {verifyError && (
-            <div className="tn-form-alert tn-form-alert--error" role="alert">
-              {verifyError}
-            </div>
-          )}
-          <Input
-            label="Transaction Reference"
-            name="transactionReference"
-            value={verifyForm.transactionReference}
-            onChange={(e) => setVerifyForm((p) => ({ ...p, transactionReference: e.target.value }))}
-            required
-          />
-          <Input
-            label="Evidence (receipt URL / reference note)"
-            name="evidence"
-            value={verifyForm.evidence}
-            onChange={(e) => setVerifyForm((p) => ({ ...p, evidence: e.target.value }))}
-          />
-          <div className="tn-form-field">
-            <label className="tn-label" htmlFor="verify-notes">Notes</label>
-            <textarea
-              id="verify-notes"
-              className="tn-input"
-              rows="2"
-              value={verifyForm.notes}
-              onChange={(e) => setVerifyForm((p) => ({ ...p, notes: e.target.value }))}
-            />
-          </div>
-          <div className="tn-form-actions">
-            <Button type="button" variant="outline" onClick={() => setVerifyTarget(null)} disabled={saving}>
-              Cancel
-            </Button>
-            <Button type="submit" variant="primary" loading={saving}>
-              Mark as Paid
-            </Button>
-          </div>
-        </form>
       </Modal>
 
       {/* Installment status modal */}
@@ -717,7 +620,6 @@ export default function ManagePaymentPlans() {
             name="status"
             options={[
               { value: "failed", label: "Failed" },
-              { value: "refunded", label: "Refunded" },
               { value: "pending", label: "Reset to Pending" },
             ]}
             value={statusForm.status}

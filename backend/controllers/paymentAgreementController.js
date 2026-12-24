@@ -193,6 +193,7 @@ const generatePaymentPlan = async (agreement) => {
     const installments = buildSchedule(proposal);
     const plan = await PaymentPlan.create({
         deal: agreement.deal,
+        agreement: agreement._id,
         property: agreement.property,
         buyer: agreement.buyer,
         seller: agreement.seller,

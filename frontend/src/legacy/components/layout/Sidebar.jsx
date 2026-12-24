@@ -24,6 +24,7 @@ const MENU_BY_ROLE = {
     { label: "Client Inquiries", to: "/seller/inquiries" },
     { label: "Property Visits", to: "/seller/visits" },
     { label: "My Deals", to: "/seller/deals" },
+    { label: "Payments", to: "/seller/payments" },
     { label: "Payment Agreements", to: "/seller/payment-agreements" },
     { label: "Profile", to: "/seller/profile" },
     { label: "Settings", to: "/seller/settings" },

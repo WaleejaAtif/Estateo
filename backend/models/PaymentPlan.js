@@ -70,6 +70,12 @@ const paymentPlanSchema = new mongoose.Schema(
             required: true,
             index: true
         },
+        agreement: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "PaymentAgreement",
+            default: null,
+            index: true
+        },
         property: {
             type: mongoose.Schema.Types.ObjectId,
             ref: "Property",

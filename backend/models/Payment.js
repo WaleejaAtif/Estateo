@@ -8,6 +8,16 @@ const paymentSchema = new mongoose.Schema(
             default: null,
             index: true
         },
+        paymentPlan: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "PaymentPlan",
+            default: null,
+            index: true
+        },
+        installment: {
+            type: mongoose.Schema.Types.ObjectId,
+            default: null
+        },
         property: {
             type: mongoose.Schema.Types.ObjectId,
             ref: "Property",
@@ -62,6 +72,31 @@ const paymentSchema = new mongoose.Schema(
             maxlength: 120,
             default: ""
         },
+        referenceKey: {
+            type: String,
+            select: false
+        },
+        evidence: {
+            type: String,
+            trim: true,
+            maxlength: 500,
+            default: ""
+        },
+        reviewedBy: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "User",
+            default: null
+        },
+        reviewedAt: {
+            type: Date,
+            default: null
+        },
+        reviewNotes: {
+            type: String,
+            trim: true,
+            maxlength: 1000,
+            default: ""
+        },
         paidAt: {
             type: Date,
             default: null
@@ -84,5 +119,21 @@ const paymentSchema = new mongoose.Schema(
 paymentSchema.index({ buyer: 1, createdAt: -1 });
 paymentSchema.index({ seller: 1, createdAt: -1 });
 paymentSchema.index({ status: 1, createdAt: -1 });
+paymentSchema.index(
+    { referenceKey: 1 },
+    { unique: true, sparse: true, name: "unique_payment_reference" }
+);
+paymentSchema.index(
+    { paymentPlan: 1, installment: 1, status: 1 },
+    {
+        unique: true,
+        partialFilterExpression: {
+            status: "pending",
+            paymentPlan: { $type: "objectId" },
+            installment: { $type: "objectId" }
+        },
+        name: "one_pending_submission_per_installment"
+    }
+);
 
 module.exports = mongoose.models.Payment || mongoose.model("Payment", paymentSchema);

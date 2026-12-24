@@ -83,6 +83,7 @@ import MyPayments from "../pages/buyer/MyPayments";
 import AgentPayments from "../pages/agent/AgentPayments";
 import BuyerPaymentAgreements from "../pages/buyer/PaymentAgreements";
 import SellerPaymentAgreements from "../pages/seller/SellerPaymentAgreements";
+import SellerPayments from "../pages/seller/SellerPayments";
 import AgentPaymentAgreements from "../pages/agent/AgentPaymentAgreements";
 import AdminPaymentAgreements from "../pages/admin/AdminPaymentAgreements";
 
@@ -149,6 +150,9 @@ export default function AppRoutes() {
             <Route path="inquiries" element={<SellerInquiries />} />
             <Route path="visits" element={<SellerVisits />} />
             <Route path="deals" element={<DealPipeline />} />
+            <Route element={<RoleRoute allowedRoles={["seller"]} />}>
+              <Route path="payments" element={<SellerPayments />} />
+            </Route>
             <Route path="payment-agreements" element={<SellerPaymentAgreements />} />
             <Route path="messages" element={<Messages />} />
             <Route path="profile" element={<SellerProfile />} />

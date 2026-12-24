@@ -13,13 +13,6 @@ const paymentPlanService = {
     return api.post("/payment-plans", payload);
   },
 
-  verifyInstallment(planId, installmentId, payload) {
-    return api.patch(
-      `/payment-plans/${planId}/installments/${installmentId}/verify`,
-      payload
-    );
-  },
-
   updateInstallmentStatus(planId, installmentId, payload) {
     return api.patch(
       `/payment-plans/${planId}/installments/${installmentId}/status`,

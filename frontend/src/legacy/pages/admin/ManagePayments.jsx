@@ -14,17 +14,10 @@ const PAGE_SIZE = 10;
 
 const STATUS_OPTIONS = [
   { value: "all", label: "All Statuses" },
-  { value: "pending", label: "Pending" },
-  { value: "paid", label: "Paid" },
-  { value: "failed", label: "Failed" },
+  { value: "pending", label: "Awaiting Review" },
+  { value: "paid", label: "Confirmed" },
+  { value: "failed", label: "Rejected" },
   { value: "refunded", label: "Refunded" },
-];
-
-const NEXT_STATUS_OPTIONS = [
-  { value: "paid", label: "Mark as Paid" },
-  { value: "failed", label: "Mark as Failed" },
-  { value: "refunded", label: "Mark as Refunded" },
-  { value: "pending", label: "Mark as Pending" },
 ];
 
 const METHOD_LABELS = {
@@ -55,9 +48,10 @@ export default function ManagePayments() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
-  const [statusTarget, setStatusTarget] = useState(null);
-  const [statusForm, setStatusForm] = useState({ status: "paid", transactionReference: "", notes: "" });
-  const [statusError, setStatusError] = useState("");
+  const [reviewTarget, setReviewTarget] = useState(null);
+  const [reviewAction, setReviewAction] = useState("confirm");
+  const [reviewNotes, setReviewNotes] = useState("");
+  const [reviewError, setReviewError] = useState("");
   const requestId = useRef(0);
 
   const loadPayments = useCallback(async () => {
@@ -70,11 +64,9 @@ export default function ManagePayments() {
         limit: PAGE_SIZE,
         status: statusFilter === "all" ? undefined : statusFilter,
       });
-      if (!response?.success) {
-        throw new Error(response?.message || "Unable to load payments.");
-      }
+      if (!response?.success) throw new Error(response?.message || "Unable to load payments.");
       if (activeRequest !== requestId.current) return;
-      setPayments(Array.isArray(response.payments) ? response.payments : []);
+      setPayments(response.payments || []);
       setTotalPages(Math.max(1, response.pagination?.totalPages || 1));
     } catch (loadError) {
       if (activeRequest !== requestId.current) return;
@@ -85,63 +77,51 @@ export default function ManagePayments() {
   }, [page, statusFilter]);
 
   useEffect(() => {
-    loadPayments();
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) loadPayments();
+    });
+    return () => {
+      active = false;
+    };
   }, [loadPayments]);
 
-  const openStatusModal = (payment) => {
-    setStatusTarget(payment);
-    setStatusForm({ status: "paid", transactionReference: "", notes: "" });
-    setStatusError("");
+  const openReview = (payment) => {
+    setReviewTarget(payment);
+    setReviewAction("confirm");
+    setReviewNotes("");
+    setReviewError("");
   };
 
-  const handleStatusFormChange = (event) => {
-    const { name, value } = event.target;
-    setStatusForm((previous) => ({ ...previous, [name]: value }));
-    if (statusError) setStatusError("");
-  };
-
-  const handleStatusUpdate = async (event) => {
+  const handleReview = async (event) => {
     event.preventDefault();
-    if (!statusTarget || saving) return;
-    if (statusForm.status === "paid" && !statusForm.transactionReference.trim()) {
-      setStatusError("Transaction reference is required to mark a payment as paid.");
+    if (!reviewTarget || saving) return;
+    if (reviewAction === "reject" && !reviewNotes.trim()) {
+      setReviewError("A rejection reason is required.");
       return;
     }
     setSaving(true);
     setError("");
     setSuccess("");
-    setStatusError("");
+    setReviewError("");
     try {
-      const response = await paymentService.updateStatus(statusTarget._id, {
-        status: statusForm.status,
-        transactionReference: statusForm.transactionReference,
-        notes: statusForm.notes,
+      const response = await paymentService.reviewPayment(reviewTarget._id, {
+        action: reviewAction,
+        notes: reviewNotes,
       });
-      if (!response?.success) {
-        throw new Error(response?.message || "Unable to update payment.");
-      }
-      setPayments((previous) =>
-        previous.map((payment) =>
-          payment._id === statusTarget._id ? response.payment : payment
-        )
-      );
-      setSuccess(response.message || "Payment updated.");
-      setStatusTarget(null);
-    } catch (updateError) {
-      setStatusError(
-        updateError?.data?.message || updateError?.message || "Unable to update payment."
-      );
+      if (!response?.success) throw new Error(response?.message || "Unable to review payment.");
+      setReviewTarget(null);
+      setSuccess(response.message || "Payment reviewed.");
+      await loadPayments();
+    } catch (reviewError) {
+      setReviewError(reviewError?.data?.message || reviewError?.message || "Unable to review payment.");
     } finally {
       setSaving(false);
     }
   };
 
   const columns = [
-    {
-      key: "createdAt",
-      label: "Date",
-      render: (row) => displayDate(row.createdAt),
-    },
+    { key: "createdAt", label: "Submitted", render: (row) => displayDate(row.createdAt) },
     {
       key: "buyer",
       label: "Buyer",
@@ -158,39 +138,33 @@ export default function ManagePayments() {
       render: (row) => (
         <div>
           <div className="tn-admin-cell-title">{row.property?.title || "—"}</div>
-          <div className="tn-admin-cell-sub">{row.property?.location?.city || ""}</div>
+          <div className="tn-admin-cell-sub">{row.seller?.name || "—"}</div>
         </div>
       ),
     },
+    { key: "amount", label: "Amount", render: (row) => formatAmount(row.amount, row.currency) },
+    { key: "method", label: "Method", render: (row) => METHOD_LABELS[row.method] || row.method || "—" },
+    { key: "transactionReference", label: "Transaction Reference", render: (row) => row.transactionReference || "—" },
     {
-      key: "amount",
-      label: "Amount",
-      render: (row) => formatAmount(row.amount, row.currency),
+      key: "balance",
+      label: "Paid / Remaining",
+      render: (row) => {
+        const total = Number(row.paymentPlan?.totalAmount) || Number(row.amount) || 0;
+        const paid = (row.paymentPlan?.installments || [])
+          .filter((installment) => installment.status === "paid")
+          .reduce((sum, installment) => sum + (Number(installment.amount) || 0), 0);
+        return `${formatAmount(paid, row.currency)} / ${formatAmount(Math.max(0, total - paid), row.currency)}`;
+      },
     },
-    {
-      key: "method",
-      label: "Method",
-      render: (row) => METHOD_LABELS[row.method] || row.method || "—",
-    },
-    {
-      key: "status",
-      label: "Status",
-      render: (row) => <StatusBadge status={row.status || "pending"} />,
-    },
-    {
-      key: "transactionReference",
-      label: "Reference",
-      render: (row) => row.transactionReference || "—",
-    },
+    { key: "evidence", label: "Proof details", render: (row) => row.evidence || row.notes || "—" },
+    { key: "status", label: "Status", render: (row) => <StatusBadge status={row.status} /> },
     {
       key: "actions",
       label: "Actions",
       align: "right",
-      render: (row) => (
-        <Button variant="secondary" size="sm" onClick={() => openStatusModal(row)}>
-          Update
-        </Button>
-      ),
+      render: (row) => row.status === "pending" && row.paymentPlan ? (
+        <Button variant="secondary" size="sm" onClick={() => openReview(row)}>Review</Button>
+      ) : "—",
     },
   ];
 
@@ -199,18 +173,18 @@ export default function ManagePayments() {
       <DashboardHeader
         breadcrumb="Admin Control Panel"
         title="Payments"
-        subtitle="Monitor and confirm payment records. Payments are only marked paid with a transaction reference."
+        subtitle="Monitor manual/demo buyer payment proofs and review pending records. No gateway is connected."
       />
-
+      <div className="tn-form-alert" role="note">
+        References and receipt details are buyer-provided. Confirm only after independently checking the payment.
+      </div>
       <div className="tn-admin-toolbar">
         <div className="tn-admin-filter-bar">
           {STATUS_OPTIONS.map((option) => (
             <button
               key={option.value}
               type="button"
-              className={`tn-admin-filter-btn ${
-                statusFilter === option.value ? "is-active" : ""
-              }`}
+              className={`tn-admin-filter-btn ${statusFilter === option.value ? "is-active" : ""}`}
               onClick={() => {
                 setPage(1);
                 setStatusFilter(option.value);
@@ -222,83 +196,52 @@ export default function ManagePayments() {
         </div>
       </div>
 
-      {error && (
-        <div className="tn-form-alert tn-form-alert--error" role="alert">
-          {error}
-        </div>
-      )}
-      {success && (
-        <div className="tn-form-alert tn-form-alert--success" role="status">
-          {success}
-        </div>
-      )}
-
+      {error && <div className="tn-form-alert tn-form-alert--error" role="alert">{error}</div>}
+      {success && <div className="tn-form-alert tn-form-alert--success" role="status">{success}</div>}
       {loading ? (
         <Loader text="Loading payments..." />
       ) : (
         <DataTable
           columns={columns}
           data={payments}
-          loading={loading}
-          emptyTitle="No Payments Found"
-          emptyDescription="Payment records will appear here once buyers initiate payments."
+          emptyTitle="No Payment Records"
+          emptyDescription="Buyer-submitted manual payment proofs will appear here."
         />
       )}
       <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
 
       <Modal
-        isOpen={Boolean(statusTarget)}
-        onClose={() => !saving && setStatusTarget(null)}
-        title="Update Payment Status"
-        subtitle={statusTarget ? `${formatAmount(statusTarget.amount, statusTarget.currency)} — ${statusTarget.buyer?.name || "Buyer"}` : ""}
+        isOpen={Boolean(reviewTarget)}
+        onClose={() => !saving && setReviewTarget(null)}
+        title="Review Manual Payment Proof"
+        subtitle={reviewTarget ? `${formatAmount(reviewTarget.amount, reviewTarget.currency)} — ${reviewTarget.transactionReference}` : ""}
         closeOnBackdrop={!saving}
       >
-        <form className="tn-form" onSubmit={handleStatusUpdate} noValidate>
-          {statusError && (
-            <div className="tn-form-alert tn-form-alert--error" role="alert">
-              {statusError}
-            </div>
-          )}
+        {reviewTarget?.evidence && <p>Buyer proof: {reviewTarget.evidence}</p>}
+        {reviewTarget?.notes && <p>Buyer notes: {reviewTarget.notes}</p>}
+        {reviewTarget?.evidence && <p>Buyer proof: {reviewTarget.evidence}</p>}
+        {reviewTarget?.notes && <p>Buyer notes: {reviewTarget.notes}</p>}
+        <form className="tn-form" onSubmit={handleReview}>
+          {reviewError && <div className="tn-form-alert tn-form-alert--error" role="alert">{reviewError}</div>}
           <Select
-            label="Status"
-            name="status"
-            options={NEXT_STATUS_OPTIONS}
-            value={statusForm.status}
-            onChange={handleStatusFormChange}
-            required
+            label="Decision"
+            name="action"
+            options={[
+              { value: "confirm", label: "Confirm after checking receipt" },
+              { value: "reject", label: "Reject proof" },
+            ]}
+            value={reviewAction}
+            onChange={(event) => setReviewAction(event.target.value)}
           />
           <Input
-            label="Transaction Reference"
-            name="transactionReference"
-            value={statusForm.transactionReference}
-            onChange={handleStatusFormChange}
-            helperText="Required when marking as Paid. Use the bank/gateway reference."
+            label="Review notes"
+            name="notes"
+            value={reviewNotes}
+            onChange={(event) => setReviewNotes(event.target.value)}
           />
-          <div className="tn-form-field">
-            <label className="tn-label" htmlFor="payment-notes">
-              Notes
-            </label>
-            <textarea
-              id="payment-notes"
-              name="notes"
-              className="tn-input"
-              rows="3"
-              value={statusForm.notes}
-              onChange={handleStatusFormChange}
-            />
-          </div>
           <div className="tn-form-actions">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setStatusTarget(null)}
-              disabled={saving}
-            >
-              Cancel
-            </Button>
-            <Button type="submit" variant="primary" loading={saving}>
-              Save Status
-            </Button>
+            <Button type="button" variant="outline" onClick={() => setReviewTarget(null)} disabled={saving}>Cancel</Button>
+            <Button type="submit" variant="primary" loading={saving}>Submit Review</Button>
           </div>
         </form>
       </Modal>

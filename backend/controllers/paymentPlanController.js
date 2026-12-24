@@ -26,6 +26,7 @@ const planPopulate = [
     { path: "seller", select: "name email phone" },
     { path: "agent", select: "name email phone agencyName" },
     { path: "deal", select: "status dealValue" },
+    { path: "agreement", select: "agreedProposal agreedAt" },
     { path: "createdBy", select: "name email" }
 ];
 
@@ -50,6 +51,8 @@ const summarizePlan = (plan) => {
     let overdue = 0;
     let failed = 0;
     let refunded = 0;
+    let pendingCount = 0;
+    let overdueCount = 0;
     let nextDueDate = null;
 
     installments.forEach((inst) => {
@@ -58,6 +61,7 @@ const summarizePlan = (plan) => {
         if (status === "paid") paid += amount;
         else if (status === "overdue") {
             overdue += amount;
+            overdueCount += 1;
             if (!nextDueDate || new Date(inst.dueDate) < new Date(nextDueDate)) {
                 nextDueDate = inst.dueDate;
             }
@@ -65,6 +69,7 @@ const summarizePlan = (plan) => {
         else if (status === "refunded") refunded += amount;
         else {
             pending += amount;
+            pendingCount += 1;
             const due = new Date(inst.dueDate);
             if (due > now) {
                 upcoming += amount;
@@ -86,6 +91,8 @@ const summarizePlan = (plan) => {
         remainingBalance: remaining,
         installmentCount: installments.length,
         paidCount: installments.filter((i) => i.status === "paid").length,
+        pendingCount,
+        overdueCount,
         pendingAmount: pending,
         upcomingAmount: upcoming,
         overdueAmount: overdue,
@@ -637,10 +644,10 @@ const updateInstallmentStatus = async (req, res) => {
             return res.status(400).json({ success: false, message: "Invalid plan or installment ID." });
         }
         const status = String(req.body?.status || "").trim().toLowerCase();
-        if (!["failed", "refunded", "pending"].includes(status)) {
+        if (!["failed", "pending"].includes(status)) {
             return res.status(400).json({
                 success: false,
-                message: "Status must be failed, refunded, or pending. Use verify endpoint to mark paid."
+                message: "Status must be failed or pending. Buyer payments must be reviewed from Payments."
             });
         }
         const notes = String(req.body?.notes || "").trim();
@@ -653,10 +660,10 @@ const updateInstallmentStatus = async (req, res) => {
         if (!inst) {
             return res.status(404).json({ success: false, message: "Installment not found." });
         }
-        if (inst.status === "paid" && status !== "refunded") {
+        if (inst.status === "paid") {
             return res.status(409).json({
                 success: false,
-                message: "Paid installments cannot be changed except to refunded."
+                message: "Confirmed installments cannot be changed here."
             });
         }
 
@@ -918,7 +925,6 @@ module.exports = {
     createPlan,
     listPlans,
     getPlan,
-    verifyInstallment,
     updateInstallmentStatus,
     updatePayout,
     getReportSummary,

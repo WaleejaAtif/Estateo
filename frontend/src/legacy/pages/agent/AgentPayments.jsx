@@ -6,6 +6,7 @@ import Modal from "../../components/common/Modal";
 import Pagination from "../../components/common/Pagination";
 import Loader from "../../components/common/Loader";
 import paymentPlanService from "../../services/paymentPlanService";
+import paymentService from "../../services/paymentService";
 
 const PAGE_SIZE = 10;
 
@@ -37,6 +38,7 @@ export default function AgentPayments() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [detail, setDetail] = useState(null);
+  const [detailPayments, setDetailPayments] = useState([]);
   const [detailLoading, setDetailLoading] = useState(false);
   const requestId = useRef(0);
 
@@ -61,17 +63,26 @@ export default function AgentPayments() {
   }, [page]);
 
   useEffect(() => {
-    loadPlans();
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) loadPlans();
+    });
+    return () => {
+      active = false;
+    };
   }, [loadPlans]);
 
   const openDetail = async (plan) => {
     setDetailLoading(true);
     setDetail(plan);
+    setDetailPayments([]);
     try {
-      const response = await paymentPlanService.get(plan._id);
-      if (response?.success && response.plan) {
-        setDetail(response.plan);
-      }
+      const [planResponse, paymentsResponse] = await Promise.all([
+        paymentPlanService.get(plan._id),
+        paymentService.getPlanPayments(plan._id),
+      ]);
+      if (planResponse?.success && planResponse.plan) setDetail(planResponse.plan);
+      setDetailPayments(paymentsResponse?.payments || []);
     } catch {
       // keep list data
     } finally {
@@ -149,8 +160,11 @@ export default function AgentPayments() {
       <DashboardHeader
         breadcrumb="Agent Portal"
         title="Payment Monitoring"
-        subtitle="Read-only view of payment plans for your assigned properties."
+        subtitle="Read-only manual/demo payment status for your assigned properties. No gateway is connected."
       />
+      <div className="tn-form-alert" role="note">
+        Buyer-submitted payment references are proof only; payment status changes after seller/admin review.
+      </div>
 
       {error && (
         <div className="tn-form-alert tn-form-alert--error" role="alert">
@@ -238,6 +252,25 @@ export default function AgentPayments() {
                 ))}
               </tbody>
             </table>
+
+            <h4 style={{ margin: "16px 0 8px" }}>Submitted Payment Proofs</h4>
+            {detailPayments.length ? (
+              <table className="tn-table" style={{ width: "100%" }}>
+                <thead>
+                  <tr><th>Submitted</th><th>Amount</th><th>Reference</th><th>Status</th></tr>
+                </thead>
+                <tbody>
+                  {detailPayments.map((payment) => (
+                    <tr key={payment._id}>
+                      <td>{displayDate(payment.createdAt)}</td>
+                      <td>{formatAmount(payment.amount, payment.currency)}</td>
+                      <td>{payment.transactionReference || "—"}</td>
+                      <td><StatusBadge status={payment.status === "paid" ? "Confirmed" : payment.status === "failed" ? "Rejected" : payment.status} /></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : <p>No buyer payment proof submissions.</p>}
           </div>
         )}
       </Modal>
