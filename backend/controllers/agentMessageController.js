@@ -27,6 +27,9 @@ const resolveAgent = async (req, res) => {
     return agent;
 };
 
+const getAssignedPropertyIds = async (agentId) =>
+    Property.find({ assignedAgent: agentId }).distinct("_id");
+
 const serializeConversation = (conversation, lastMessage) => ({
     ...conversation,
     lastMessage: lastMessage || null
@@ -37,8 +40,10 @@ exports.getConversations = async (req, res) => {
         const agent = await resolveAgent(req, res);
         if (!agent) return;
 
+        const assignedPropertyIds = await getAssignedPropertyIds(agent._id);
         const conversations = await Conversation.find({
-            agent: agent._id
+            agent: agent._id,
+            property: { $in: assignedPropertyIds }
         })
             .populate("property", "title listingType")
             .populate("customer", "name email phone")
@@ -92,9 +97,11 @@ exports.getConversationMessages = async (req, res) => {
             });
         }
 
+        const assignedPropertyIds = await getAssignedPropertyIds(agent._id);
         const conversation = await Conversation.findOne({
             _id: req.params.id,
-            agent: agent._id
+            agent: agent._id,
+            property: { $in: assignedPropertyIds }
         }).lean();
         if (!conversation) {
             return res.status(404).json({
@@ -153,9 +160,11 @@ exports.sendMessage = async (req, res) => {
             });
         }
 
+        const assignedPropertyIds = await getAssignedPropertyIds(agent._id);
         const conversation = await Conversation.findOne({
             _id: req.params.id,
-            agent: agent._id
+            agent: agent._id,
+            property: { $in: assignedPropertyIds }
         });
         if (!conversation) {
             return res.status(404).json({

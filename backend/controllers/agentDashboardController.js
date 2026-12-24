@@ -51,6 +51,9 @@ const resolveAgent = async (req, res) => {
     return agent;
 };
 
+const getAssignedPropertyIds = async (agentId) =>
+    Property.find({ assignedAgent: agentId }).distinct("_id");
+
 const notifyAgentUser = async (agent, payload) => {
     try {
         const agentDoc = await Agent.findById(agent._id)
@@ -133,6 +136,7 @@ exports.getDashboardStats = async (req, res) => {
         if (!agent) return;
 
         const agentId = agent._id;
+        const assignedPropertyIds = await getAssignedPropertyIds(agentId);
         const [
             totalProperties,
             saleProperties,
@@ -147,21 +151,24 @@ exports.getDashboardStats = async (req, res) => {
             Property.countDocuments({ assignedAgent: agentId }),
             Property.countDocuments({ assignedAgent: agentId, listingType: "sale" }),
             Property.countDocuments({ assignedAgent: agentId, listingType: "rent" }),
-            Inquiry.countDocuments({ agent: agentId }),
-            Inquiry.countDocuments({ agent: agentId, status: { $in: ["pending", "new"] } }),
+            Inquiry.countDocuments({ property: { $in: assignedPropertyIds } }),
+            Inquiry.countDocuments({
+                property: { $in: assignedPropertyIds },
+                status: { $in: ["pending", "new"] }
+            }),
             PropertyVisit.countDocuments({
-                agent: agentId,
+                property: { $in: assignedPropertyIds },
                 scheduledAt: { $gte: new Date() },
                 status: { $in: ["scheduled", "confirmed"] }
             }),
             Deal.countDocuments({
-                agent: agentId,
+                property: { $in: assignedPropertyIds },
                 status: {
                     $in: ["new_lead", "contacted", "visit_scheduled", "negotiation", "documentation", "pending_approval"]
                 }
             }),
             Deal.countDocuments({
-                agent: agentId,
+                property: { $in: assignedPropertyIds },
                 status: { $in: ["approved", "completed"] }
             }),
             AgentReview.aggregate([
@@ -274,7 +281,8 @@ exports.getAgentInquiries = async (req, res) => {
             });
         }
 
-        const filter = { agent: agent._id };
+        const assignedPropertyIds = await getAssignedPropertyIds(agent._id);
+        const filter = { property: { $in: assignedPropertyIds } };
         const status = String(req.query.status || "").trim();
         if (status && status !== "all") filter.status = status;
 
@@ -345,8 +353,9 @@ exports.updateInquiryStatus = async (req, res) => {
             });
         }
 
+        const assignedPropertyIds = await getAssignedPropertyIds(agent._id);
         const inquiry = await Inquiry.findOneAndUpdate(
-            { _id: req.params.id, agent: agent._id },
+            { _id: req.params.id, property: { $in: assignedPropertyIds } },
             { status },
             { new: true, runValidators: true }
         )
@@ -387,7 +396,8 @@ exports.getVisits = async (req, res) => {
             });
         }
 
-        const filter = { agent: agent._id };
+        const assignedPropertyIds = await getAssignedPropertyIds(agent._id);
+        const filter = { property: { $in: assignedPropertyIds } };
         const status = String(req.query.status || "").trim();
         if (status && status !== "all") filter.status = status;
         const upcoming = String(req.query.upcoming || "").trim();
@@ -544,8 +554,9 @@ exports.updateVisitStatus = async (req, res) => {
             });
         }
 
+        const assignedPropertyIds = await getAssignedPropertyIds(agent._id);
         const visit = await PropertyVisit.findOneAndUpdate(
-            { _id: req.params.id, agent: agent._id },
+            { _id: req.params.id, property: { $in: assignedPropertyIds } },
             { status },
             { new: true, runValidators: true }
         ).lean();
@@ -584,7 +595,8 @@ exports.getDeals = async (req, res) => {
             });
         }
 
-        const filter = { agent: agent._id };
+        const assignedPropertyIds = await getAssignedPropertyIds(agent._id);
+        const filter = { property: { $in: assignedPropertyIds } };
         const status = String(req.query.status || "").trim();
         if (status && status !== "all") {
             if (!DEAL_STATUSES.includes(status)) {
@@ -707,11 +719,9 @@ exports.updateDeal = async (req, res) => {
             });
         }
 
-        const deal = await Deal.findOne({
-            _id: req.params.id,
-            agent: agent._id
-        });
-        if (!deal) {
+        const assignedPropertyIds = await getAssignedPropertyIds(agent._id);
+        const deal = await Deal.findOne({ _id: req.params.id });
+        if (!deal || !assignedPropertyIds.some((id) => String(id) === String(deal.property))) {
             return res.status(404).json({
                 success: false,
                 message: "Deal not found."
@@ -795,7 +805,7 @@ exports.updateDeal = async (req, res) => {
         if (nextStatus === "pending_approval") {
             const admins = await mongoose
                 .model("User")
-                .find({ role: "admin" })
+                .find({ role: { $in: ["admin", "super_admin"] } })
                 .select("_id")
                 .lean();
             const property = await Property.findById(deal.property)
@@ -834,6 +844,7 @@ exports.getPerformance = async (req, res) => {
         if (!agent) return;
 
         const agentId = agent._id;
+        const assignedPropertyIds = await getAssignedPropertyIds(agentId);
         const [
             byStatus,
             byListingType,
@@ -842,7 +853,7 @@ exports.getPerformance = async (req, res) => {
             recentDeals
         ] = await Promise.all([
             Deal.aggregate([
-                { $match: { agent: agentId } },
+                { $match: { property: { $in: assignedPropertyIds } } },
                 { $group: { _id: "$status", count: { $sum: 1 } } }
             ]),
             Property.aggregate([
@@ -850,7 +861,7 @@ exports.getPerformance = async (req, res) => {
                 { $group: { _id: "$listingType", count: { $sum: 1 } } }
             ]),
             Inquiry.aggregate([
-                { $match: { agent: agentId } },
+                { $match: { property: { $in: assignedPropertyIds } } },
                 {
                     $group: {
                         _id: null,
@@ -873,7 +884,7 @@ exports.getPerformance = async (req, res) => {
                     }
                 }
             ]),
-            Deal.find({ agent: agentId })
+            Deal.find({ property: { $in: assignedPropertyIds } })
                 .sort({ updatedAt: -1 })
                 .limit(10)
                 .populate("property", "title listingType")

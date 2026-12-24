@@ -66,11 +66,13 @@ const askPassword = () => {
     });
 };
 
+const requestedRole = process.argv[2] === "super-admin" ? "super_admin" : "admin";
+
 async function createAdmin() {
     try {
         await connectDB();
 
-        console.log("\n--- Estateo Admin Account Setup ---");
+        console.log(`\n--- Estateo ${requestedRole === "super_admin" ? "Super Admin" : "Admin"} Account Setup ---`);
 
         const name = await ask("Admin full name: ");
         const email = (await ask("Admin email: ")).toLowerCase();
@@ -96,10 +98,10 @@ async function createAdmin() {
         const existingUser = await User.findOne({ email });
 
         if (existingUser) {
-            if (existingUser.role === "admin") {
-                console.log("\nAn admin account with this email already exists.");
+            if (existingUser.role === requestedRole) {
+                console.log(`\nA ${requestedRole === "super_admin" ? "super admin" : "admin"} account with this email already exists.`);
             } else {
-                console.log("\nThis email already belongs to a buyer/seller.");
+                console.log("\nThis email already belongs to another account.");
                 console.log("Please use a different email. Existing accounts will not be changed.");
             }
             return;
@@ -110,16 +112,16 @@ async function createAdmin() {
             email,
             phone,
             password,
-            role: "admin"
+            role: requestedRole
         });
 
         await admin.save();
 
         console.log("\n==================================");
-        console.log("Estateo Admin Created Successfully!");
+        console.log(`Estateo ${requestedRole === "super_admin" ? "Super Admin" : "Admin"} Created Successfully!`);
         console.log(`Name: ${admin.name}`);
         console.log(`Email: ${admin.email}`);
-        console.log("Role: admin");
+        console.log(`Role: ${requestedRole}`);
         console.log("==================================");
         console.log("Your password was saved securely.");
     } catch (error) {

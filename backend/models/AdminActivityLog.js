@@ -16,7 +16,10 @@ const adminActivityLogSchema = new mongoose.Schema(
                 "admin_invitation_cancelled",
                 "admin_invitation_accepted",
                 "admin_activated",
-                "admin_deactivated"
+                "admin_deactivated",
+                "user_login",
+                "user_logout",
+                "login_failed"
             ]
         },
         targetUser: {
@@ -31,6 +34,18 @@ const adminActivityLogSchema = new mongoose.Schema(
             lowercase: true
         },
         details: {
+            type: String,
+            default: "",
+            trim: true,
+            maxlength: 300
+        },
+        ipAddress: {
+            type: String,
+            default: "",
+            trim: true,
+            maxlength: 80
+        },
+        userAgent: {
             type: String,
             default: "",
             trim: true,

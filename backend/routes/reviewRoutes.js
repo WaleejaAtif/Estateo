@@ -23,10 +23,10 @@ router.get("/my", protect, authorize("buyer"), getMyReviews);
 router.post("/", protect, authorize("buyer"), addReview);
 
 // Admin: moderate and list reviews
-router.get("/", protect, authorize("admin"), getAllReviews);
-router.patch("/:id/status", protect, authorize("admin"), updateReviewStatus);
+router.get("/", protect, authorize("admin", "super_admin"), getAllReviews);
+router.patch("/:id/status", protect, authorize("admin", "super_admin"), updateReviewStatus);
 
 // Buyer: Delete own review; admins may remove any review
-router.delete("/:id", protect, authorize("buyer", "admin"), deleteMyReview);
+router.delete("/:id", protect, authorize("buyer", "admin", "super_admin"), deleteMyReview);
 
 module.exports = router;

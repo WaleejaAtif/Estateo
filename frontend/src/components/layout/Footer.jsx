@@ -16,8 +16,8 @@ export default function Footer() {
             <span className="tn-brand-monogram">TN</span>
             <span className="tn-brand-divider" aria-hidden="true" />
             <div className="tn-brand-text">
-              <span className="tn-brand-name">TRADES NEXUS</span>
-              <span className="tn-brand-tagline">REAL ESTATE MARKETING</span>
+              <span className="tn-brand-name">TN Marketing</span>
+              <span className="tn-brand-tagline">Powered by Trades Nexus</span>
             </div>
           </Link>
 

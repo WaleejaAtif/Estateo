@@ -1,9 +1,11 @@
 
 const crypto = require("crypto");
+const jwt = require("jsonwebtoken");
 const User = require("../models/User");
 const generateToken = require("../utils/generateToken");
 const { sendPasswordResetEmail } = require("../services/emailService");
 const getFrontendUrl = require("../utils/frontendUrl");
+const { logAdminActivity } = require("./adminActivityController");
 
 const PASSWORD_RESET_TTL_MS = 30 * 60 * 1000;
 
@@ -40,6 +42,14 @@ const getCookieOptions = () => ({
     secure: process.env.NODE_ENV === "production",
     sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
     maxAge: 7 * 24 * 60 * 60 * 1000
+});
+
+const getRequestMeta = (req) => ({
+    ipAddress:
+        req.ip ||
+        String(req.headers["x-forwarded-for"] || "").split(",")[0].trim() ||
+        "",
+    userAgent: String(req.headers["user-agent"] || "")
 });
 
 // Register User
@@ -182,7 +192,15 @@ const loginUser = async (req, res) => {
         // Find user and include password
         const user = await User.findOne({ email }).select("+password");
 
+        const requestMeta = getRequestMeta(req);
+
         if (!user || !(await user.comparePassword(password))) {
+            await logAdminActivity({
+                action: "login_failed",
+                targetEmail: email,
+                details: "Invalid email or password.",
+                ...requestMeta
+            });
             return res.status(401).json({
                 success: false,
                 message: "Invalid email or password."
@@ -191,6 +209,14 @@ const loginUser = async (req, res) => {
 
         // Check account status
         if (user.accountStatus !== "active") {
+            await logAdminActivity({
+                actor: user._id,
+                action: "login_failed",
+                targetUser: user._id,
+                targetEmail: user.email,
+                details: "Login blocked: account is suspended.",
+                ...requestMeta
+            });
             return res.status(403).json({
                 success: false,
                 message: "Your account is suspended."
@@ -200,6 +226,15 @@ const loginUser = async (req, res) => {
         // Record last login
         user.lastLoginAt = new Date();
         await user.save();
+
+        await logAdminActivity({
+            actor: user._id,
+            action: "user_login",
+            targetUser: user._id,
+            targetEmail: user.email,
+            details: `Role: ${user.role}`,
+            ...requestMeta
+        });
 
         // Generate JWT
         const token = generateToken(user._id);
@@ -234,7 +269,29 @@ const loginUser = async (req, res) => {
 };
 
 // Logout User
-const logoutUser = (req, res) => {
+const logoutUser = async (req, res) => {
+    try {
+        const token = req.cookies?.token;
+        if (token && process.env.JWT_SECRET) {
+            const decoded = jwt.verify(token, process.env.JWT_SECRET);
+            if (decoded?.id) {
+                const user = await User.findById(decoded.id).select("name email role");
+                if (user) {
+                    await logAdminActivity({
+                        actor: user._id,
+                        action: "user_logout",
+                        targetUser: user._id,
+                        targetEmail: user.email,
+                        details: `Role: ${user.role}`,
+                        ...getRequestMeta(req)
+                    });
+                }
+            }
+        }
+    } catch (error) {
+        // Ignore logout logging errors; the session cookie is still cleared.
+    }
+
     res.clearCookie("token", {
         httpOnly: true,
         secure: process.env.NODE_ENV === "production",

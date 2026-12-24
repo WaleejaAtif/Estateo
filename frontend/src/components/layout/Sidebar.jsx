@@ -73,10 +73,8 @@ export default function Sidebar({ role = "buyer", user, isOpen, onClose }) {
       <aside className={`tn-sidebar ${isOpen ? "is-open" : ""}`}>
         <div className="tn-sidebar-header">
           <Link to="/" className="tn-sidebar-brand" onClick={onClose}>
-            <span className="tn-brand-name">TN TRADES NEXUS</span>
-            <span className="tn-brand-tagline">
-              {normalizedRole.toUpperCase()} PORTAL
-            </span>
+            <span className="tn-brand-name">TN Marketing</span>
+            <span className="tn-brand-tagline">Powered by Trades Nexus</span>
           </Link>
         </div>
 

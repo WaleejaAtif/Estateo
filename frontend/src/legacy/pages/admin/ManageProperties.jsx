@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
 import DashboardHeader from "../../components/dashboard/DashboardHeader";
 import DataTable from "../../components/dashboard/DataTable";
 import StatusBadge from "../../components/dashboard/StatusBadge";
 import ConfirmDialog from "../../components/common/ConfirmDialog";
 import Button from "../../components/common/Button";
 import propertyService from "../../services/propertyService";
+import { useAuth } from "../../hooks/useAuth";
 import { formatListingType } from "../../utils/formatListingType";
 import { API_BASE_URL } from "../../services/api";
 import { VERIFICATION_DOCUMENT_LABELS } from "../../utils/verificationDocuments";
@@ -44,11 +46,14 @@ const formatLocation = (property) =>
     .join(", ") || "Location unavailable";
 
 export default function ManageProperties() {
+  const location = useLocation();
+  const { user } = useAuth();
+  const isSuperAdmin = user?.role === "super_admin";
   const [properties, setProperties] = useState([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
-  const [successMsg, setSuccessMsg] = useState("");
+  const [successMsg, setSuccessMsg] = useState(location.state?.successMessage || "");
   const [statusFilter, setStatusFilter] = useState("All");
   const [listingFilter, setListingFilter] = useState("all");
   const [search, setSearch] = useState("");
@@ -202,6 +207,15 @@ export default function ManageProperties() {
         </Button>
       );
     }
+    if (isSuperAdmin) {
+      actions.push(
+        <Link key="edit" to={`/admin/properties/${row._id}/edit`}>
+          <Button variant="secondary" size="sm">
+            Edit
+          </Button>
+        </Link>
+      );
+    }
     actions.push(
       <Button
         key="delete"
@@ -291,9 +305,18 @@ export default function ManageProperties() {
         title="Property Listings"
         subtitle="Browse, search, filter, and manage sale and rental properties."
         actions={
-          <Button variant="outline" size="sm" onClick={loadProperties}>
-            Refresh
-          </Button>
+          <div className="tn-admin-row-actions">
+            {isSuperAdmin && (
+              <Link to="/admin/properties/new">
+                <Button variant="primary" size="sm">
+                  Add Property
+                </Button>
+              </Link>
+            )}
+            <Button variant="outline" size="sm" onClick={loadProperties}>
+              Refresh
+            </Button>
+          </div>
         }
       />
 

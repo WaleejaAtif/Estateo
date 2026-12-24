@@ -36,6 +36,12 @@ const agentAssignmentSchema = new mongoose.Schema(
             enum: ["assigned", "reassigned", "unassigned"],
             required: true
         },
+        status: {
+            type: String,
+            enum: ["active", "inactive"],
+            default: "active",
+            index: true
+        },
         reason: {
             type: String,
             trim: true,

@@ -74,7 +74,7 @@ const userSchema = new mongoose.Schema(
 
         role: {
             type: String,
-            enum: ["buyer", "seller", "admin", "agent"],
+            enum: ["buyer", "seller", "admin", "agent", "super_admin"],
             default: "buyer"
         },
 

@@ -12,7 +12,7 @@ const { protect, authorize } = require("../middleware/authMiddleware");
 
 router.use(protect);
 
-router.get("/stats", authorize("admin"), getDashboardStats);
+router.get("/stats", authorize("admin", "super_admin"), getDashboardStats);
 router.get("/seller", authorize("seller"), getSellerDashboardStats);
 router.get("/buyer", authorize("buyer"), getBuyerDashboardStats);
 

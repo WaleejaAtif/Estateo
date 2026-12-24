@@ -4,6 +4,7 @@ const path = require("path");
 const { cloudinary, assertConfigured } = require("../config/cloudinary");
 const Agent = require("../models/Agent");
 const Property = require("../models/Property");
+const User = require("../models/User");
 const AgentChangeRequest = require("../models/AgentChangeRequest");
 const serializeProperty = require("../utils/propertySerializer");
 
@@ -465,6 +466,28 @@ const createProperty = async (req, res) => {
             });
         }
 
+        let sellerId = req.user._id;
+        if (req.user.role === "super_admin" && req.body.sellerId) {
+            if (!validateObjectId(req.body.sellerId)) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Invalid seller ID."
+                });
+            }
+            const seller = await User.findOne({
+                _id: req.body.sellerId,
+                role: "seller",
+                accountStatus: "active"
+            }).select("_id").lean();
+            if (!seller) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Select an active seller account for this property."
+                });
+            }
+            sellerId = seller._id;
+        }
+
         if (!req.files || req.files.length === 0) {
             return res.status(400).json({
                 success: false,
@@ -512,7 +535,7 @@ const createProperty = async (req, res) => {
             },
             amenities: amenities.map(item => item.trim()).filter(Boolean),
             images: uploadedImages,
-            seller: req.user._id,
+            seller: sellerId,
             status: requestedStatus
         });
 
@@ -803,10 +826,12 @@ const updateProperty = async (req, res) => {
             });
         }
 
-        const property = await Property.findOne({
-            _id: req.params.id,
-            seller: req.user._id
-        }).select("+verificationDocuments");
+        const canManageAnyProperty = req.user.role === "super_admin";
+        const property = await Property.findOne(
+            canManageAnyProperty
+                ? { _id: req.params.id }
+                : { _id: req.params.id, seller: req.user._id }
+        ).select("+verificationDocuments");
 
         if (!property) {
             return res.status(404).json({
@@ -1077,7 +1102,11 @@ const updateProperty = async (req, res) => {
             property.assignedAgent = null;
         }
 
-        if (property.status === "approved" && hasListingDetailsChanges) {
+        if (
+            req.user.role !== "super_admin" &&
+            property.status === "approved" &&
+            hasListingDetailsChanges
+        ) {
             property.status = "pending";
         }
 
@@ -1179,7 +1208,7 @@ const uploadVerificationDocument = async (req, res) => {
         const property = await Property.findById(id).select("+verificationDocuments");
         const isOwner =
             property && String(property.seller) === String(req.user._id);
-        const isAdmin = req.user.role === "admin";
+        const isAdmin = ["admin", "super_admin"].includes(req.user.role);
         if (!property || (!isOwner && !isAdmin)) {
             return res.status(404).json({
                 success: false,
@@ -1223,7 +1252,8 @@ const uploadVerificationDocument = async (req, res) => {
             property.verificationDocuments.push(documentRecord);
         }
 
-        const requiresReview = property.status === "approved";
+        const requiresReview =
+            property.status === "approved" && req.user.role !== "super_admin";
         if (requiresReview) {
             property.status = "pending";
         }
@@ -1289,7 +1319,7 @@ const downloadVerificationDocument = async (req, res) => {
         const property = await Property.findById(id).select("+verificationDocuments");
         const isOwner =
             property && String(property.seller) === String(req.user._id);
-        const isAdmin = req.user.role === "admin";
+        const isAdmin = ["admin", "super_admin"].includes(req.user.role);
         if (!property || (!isOwner && !isAdmin)) {
             return res.status(404).json({
                 success: false,
@@ -1399,7 +1429,7 @@ const deleteProperty = async (req, res) => {
 
         const isOwner =
             property && String(property.seller) === String(req.user._id);
-        const isAdmin = req.user.role === "admin";
+        const isAdmin = ["admin", "super_admin"].includes(req.user.role);
 
         if (!property || (!isOwner && !isAdmin)) {
             return res.status(404).json({

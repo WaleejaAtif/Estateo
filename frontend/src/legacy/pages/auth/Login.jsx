@@ -21,6 +21,7 @@ export default function Login() {
 
       const dashboardByRole = {
         admin: "/admin/dashboard",
+        super_admin: "/admin/dashboard",
         seller: "/seller/dashboard",
         buyer: "/buyer/dashboard",
         agent: "/agent/dashboard",

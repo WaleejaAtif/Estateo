@@ -24,6 +24,9 @@ const messageRoutes = require("./routes/messageRoutes");
 const visitRoutes = require("./routes/visitRoutes");
 const dealRoutes = require("./routes/dealRoutes");
 const adminInvitationRoutes = require("./routes/adminInvitationRoutes");
+const paymentRoutes = require("./routes/paymentRoutes");
+const paymentPlanRoutes = require("./routes/paymentPlanRoutes");
+const paymentAgreementRoutes = require("./routes/paymentAgreementRoutes");
 
 const app = express();
 
@@ -101,6 +104,9 @@ app.use("/api/messages", messageRoutes);
 app.use("/api/visits", visitRoutes);
 app.use("/api/deals", dealRoutes);
 app.use("/api/admin-invitations", adminInvitationRoutes);
+app.use("/api/payments", paymentRoutes);
+app.use("/api/payment-plans", paymentPlanRoutes);
+app.use("/api/payment-agreements", paymentAgreementRoutes);
 
 // Root route
 app.get("/", (req, res) => {

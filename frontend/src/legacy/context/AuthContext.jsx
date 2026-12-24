@@ -65,6 +65,20 @@ export function AuthProvider({ children }) {
     refreshUser();
   }, [refreshUser]);
 
+  useEffect(() => {
+    const handleSessionExpired = () => {
+      clearAuthSession();
+      setUser(null);
+      setIsAuthenticated(false);
+      setLoading(false);
+    };
+
+    window.addEventListener("auth:session-expired", handleSessionExpired);
+    return () => {
+      window.removeEventListener("auth:session-expired", handleSessionExpired);
+    };
+  }, []);
+
   // Login
   const login = useCallback(async (credentials) => {
     setLoading(true);

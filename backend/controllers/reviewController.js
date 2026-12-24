@@ -237,7 +237,7 @@ const updateReviewStatus = async (req, res) => {
 const deleteMyReview = async (req, res) => {
     try {
         const query = { _id: req.params.id };
-        if (req.user.role !== "admin") query.user = req.user._id;
+        if (!["admin", "super_admin"].includes(req.user.role)) query.user = req.user._id;
 
         const review = await Review.findOneAndDelete(query);
 

@@ -1,12 +1,11 @@
 
 const PRODUCTION_API_URL = "https://estateo-backend.vercel.app/api";
-const isProduction = process.env.NODE_ENV === "production";
-const DEFAULT_API_URL = isProduction
+const DEFAULT_API_URL = import.meta.env?.PROD
   ? PRODUCTION_API_URL
   : "http://localhost:5000/api";
-const configuredApiUrl = process.env.NEXT_PUBLIC_API_URL?.trim();
+const configuredApiUrl = import.meta.env?.VITE_API_URL?.trim();
 const isVercelBackendPreview =
-  isProduction &&
+  import.meta.env?.PROD &&
   /^https:\/\/estateo-backend-[a-z0-9-]+\.vercel\.app(?:\/api)?\/?$/i.test(
     configuredApiUrl || ""
   );
@@ -144,6 +143,9 @@ export async function apiRequest(endpoint, options = {}) {
   if (!response.ok) {
     if (response.status === 401 && !skipAuth) {
       clearAuthSession();
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new Event("auth:session-expired"));
+      }
     }
 
     const error = new Error(

@@ -8,6 +8,8 @@ const MENU_BY_ROLE = {
     { label: "My Inquiries", to: "/buyer/inquiries" },
     { label: "My Visits", to: "/buyer/visits" },
     { label: "My Deals", to: "/buyer/deals" },
+    { label: "My Payments", to: "/buyer/payments" },
+    { label: "Payment Agreements", to: "/buyer/payment-agreements" },
     { label: "Messages", to: "/buyer/messages" },
     { label: "Preferences", to: "/buyer/preferences" },
     { label: "My Reviews", to: "/buyer/reviews" },
@@ -22,6 +24,7 @@ const MENU_BY_ROLE = {
     { label: "Client Inquiries", to: "/seller/inquiries" },
     { label: "Property Visits", to: "/seller/visits" },
     { label: "My Deals", to: "/seller/deals" },
+    { label: "Payment Agreements", to: "/seller/payment-agreements" },
     { label: "Profile", to: "/seller/profile" },
     { label: "Settings", to: "/seller/settings" },
   ],
@@ -32,11 +35,32 @@ const MENU_BY_ROLE = {
     { label: "Contact Messages", to: "/agent/contact-messages" },
     { label: "Property Visits", to: "/agent/visits" },
     { label: "Deals", to: "/agent/deals" },
+    { label: "Payments", to: "/agent/payments" },
+    { label: "Agreements", to: "/agent/payment-agreements" },
     { label: "Messages", to: "/agent/messages" },
     { label: "Dy Performance", to: "/agent/performance" },
     { label: "Profile", to: "/agent/profile" },
   ],
   admin: [
+    { label: "Overview", to: "/admin/dashboard" },
+    { label: "Pending Approvals", to: "/admin/pending-properties" },
+    { label: "Manage Properties", to: "/admin/properties" },
+    { label: "Manage Users", to: "/admin/users" },
+    { label: "Manage Agents", to: "/admin/agents" },
+    { label: "Agent Assignments", to: "/admin/agent-assignments" },
+    { label: "Inquiries", to: "/admin/inquiries" },
+    { label: "Contact Messages", to: "/admin/contact-messages" },
+    { label: "Reviews", to: "/admin/reviews" },
+    { label: "Agent Reviews", to: "/admin/agent-reviews" },
+    { label: "Deals", to: "/admin/deals" },
+    { label: "Payments", to: "/admin/payments" },
+    { label: "Payment Plans", to: "/admin/payment-plans" },
+    { label: "Agreements", to: "/admin/payment-agreements" },
+    { label: "Import Excel", to: "/admin/import-properties" },
+    { label: "Reports", to: "/admin/reports" },
+    { label: "Admin Profile", to: "/admin/profile" },
+  ],
+  super_admin: [
     { label: "Overview", to: "/admin/dashboard" },
     { label: "Pending Approvals", to: "/admin/pending-properties" },
     { label: "Manage Properties", to: "/admin/properties" },
@@ -49,6 +73,10 @@ const MENU_BY_ROLE = {
     { label: "Reviews", to: "/admin/reviews" },
     { label: "Agent Reviews", to: "/admin/agent-reviews" },
     { label: "Deals", to: "/admin/deals" },
+    { label: "Payments", to: "/admin/payments" },
+    { label: "Payment Plans", to: "/admin/payment-plans" },
+    { label: "Agreements", to: "/admin/payment-agreements" },
+    { label: "Import Excel", to: "/admin/import-properties" },
     { label: "Reports", to: "/admin/reports" },
     { label: "Admin Profile", to: "/admin/profile" },
   ],
@@ -73,10 +101,8 @@ export default function Sidebar({ role = "buyer", user, isOpen, onClose }) {
       <aside className={`tn-sidebar ${isOpen ? "is-open" : ""}`}>
         <div className="tn-sidebar-header">
           <Link to="/" className="tn-sidebar-brand" onClick={onClose}>
-            <span className="tn-brand-name">TN TRADES NEXUS</span>
-            <span className="tn-brand-tagline">
-              {normalizedRole.toUpperCase()} PORTAL
-            </span>
+            <span className="tn-brand-name">TN Marketing</span>
+            <span className="tn-brand-tagline">Powered by Trades Nexus</span>
           </Link>
         </div>
 

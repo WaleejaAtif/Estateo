@@ -94,7 +94,7 @@ const loadDealForUser = async (req, res) => {
     }
 
     const role = req.user.role;
-    if (role === "admin") return deal;
+    if (["admin", "super_admin"].includes(role)) return deal;
 
     if (role === "buyer" && String(deal.buyer) !== String(req.user._id)) {
         res.status(403).json({ success: false, message: "Access denied." });
@@ -106,7 +106,13 @@ const loadDealForUser = async (req, res) => {
     }
     if (role === "agent") {
         const agent = await Agent.findOne({ user: req.user._id }).select("_id").lean();
-        if (!agent || String(deal.agent) !== String(agent._id)) {
+        const assignedProperty = agent
+            ? await Property.findOne({
+                  _id: deal.property,
+                  assignedAgent: agent._id
+              }).select("_id").lean()
+            : null;
+        if (!assignedProperty) {
             res.status(403).json({ success: false, message: "Access denied." });
             return null;
         }

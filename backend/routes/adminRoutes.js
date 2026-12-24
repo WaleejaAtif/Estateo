@@ -11,7 +11,10 @@ const {
 } = require("../controllers/adminController");
 const {
     getAdminUsers,
-    updateAdminUserStatus
+    updateAdminUserStatus,
+    createSuperUser,
+    updateSuperUser,
+    deleteSuperUser
 } = require("../controllers/adminUserController");
 const {
     getAgents,
@@ -46,9 +49,14 @@ const {
     updateAdminContactStatus,
     assignContactAgent
 } = require("../controllers/contactController");
+const {
+    excelUploadMiddleware,
+    previewImport,
+    importProperties
+} = require("../controllers/propertyImportController");
 
 const { protect } = require("../middleware/authMiddleware");
-const { adminOnly } = require("../middleware/roleMiddleware");
+const { adminOnly, superAdminOnly } = require("../middleware/roleMiddleware");
 const { agentImageUpload } = require("../middleware/uploadMiddleware");
 
 router.use(protect, adminOnly);
@@ -58,7 +66,12 @@ router.get("/properties/pending", getPendingProperties);
 router.patch("/properties/:id/approve", approveProperty);
 router.patch("/properties/:id/status", updatePropertyStatus);
 router.patch("/properties/:id/reject", rejectProperty);
+router.post("/properties/import/preview", excelUploadMiddleware, previewImport);
+router.post("/properties/import", excelUploadMiddleware, importProperties);
 router.get("/users", getAdminUsers);
+router.post("/super/users", superAdminOnly, createSuperUser);
+router.put("/super/users/:id", superAdminOnly, updateSuperUser);
+router.delete("/super/users/:id", superAdminOnly, deleteSuperUser);
 router.patch("/users/:id/status", updateAdminUserStatus);
 router.get("/agent-assignments/history", getAssignmentHistory);
 router.get(

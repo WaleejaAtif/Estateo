@@ -14,6 +14,18 @@ const adminService = {
     return api.patch(`/admin/users/${requireId(id, "User")}/status`, { status });
   },
 
+  createSuperUser(payload) {
+    return api.post("/admin/super/users", payload);
+  },
+
+  updateSuperUser(id, payload) {
+    return api.put(`/admin/super/users/${requireId(id, "User")}`, payload);
+  },
+
+  deleteSuperUser(id) {
+    return api.delete(`/admin/super/users/${requireId(id, "User")}`);
+  },
+
   getAgents(params = {}) {
     return api.get("/admin/agents", params);
   },

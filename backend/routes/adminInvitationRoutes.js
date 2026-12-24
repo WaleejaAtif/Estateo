@@ -10,14 +10,15 @@ const {
     activateInvitation
 } = require("../controllers/adminInvitationController");
 const { protect, authorize } = require("../middleware/authMiddleware");
+const { superAdminOnly } = require("../middleware/roleMiddleware");
 const { listAdminActivity } = require("../controllers/adminActivityController");
 
 router.post("/activate", activateInvitation);
 router.post("/verify", verifyInvitation);
-router.post("/", protect, authorize("admin"), createInvitation);
-router.get("/activity", protect, authorize("admin"), listAdminActivity);
-router.get("/", protect, authorize("admin"), listInvitations);
-router.post("/:id/resend", protect, authorize("admin"), resendInvitation);
-router.delete("/:id", protect, authorize("admin"), cancelInvitation);
+router.post("/", protect, superAdminOnly, createInvitation);
+router.get("/activity", protect, authorize("admin", "super_admin"), listAdminActivity);
+router.get("/", protect, superAdminOnly, listInvitations);
+router.post("/:id/resend", protect, superAdminOnly, resendInvitation);
+router.delete("/:id", protect, superAdminOnly, cancelInvitation);
 
 module.exports = router;

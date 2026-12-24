@@ -6,7 +6,10 @@ const ACTION_LABELS = {
     admin_invitation_cancelled: "Invitation Cancelled",
     admin_invitation_accepted: "Invitation Accepted",
     admin_activated: "Admin Activated",
-    admin_deactivated: "Admin Deactivated"
+    admin_deactivated: "Admin Deactivated",
+    user_login: "User Login",
+    user_logout: "User Logout",
+    login_failed: "Failed Login"
 };
 
 const logAdminActivity = async ({
@@ -14,7 +17,9 @@ const logAdminActivity = async ({
     action,
     targetUser = null,
     targetEmail = "",
-    details = ""
+    details = "",
+    ipAddress = "",
+    userAgent = ""
 }) => {
     try {
         await AdminActivityLog.create({
@@ -22,7 +27,9 @@ const logAdminActivity = async ({
             action,
             targetUser: targetUser?._id || targetUser || null,
             targetEmail: String(targetEmail || "").toLowerCase().trim(),
-            details: String(details || "").slice(0, 300)
+            details: String(details || "").slice(0, 300),
+            ipAddress: String(ipAddress || "").slice(0, 80),
+            userAgent: String(userAgent || "").slice(0, 300)
         });
     } catch (error) {
         console.error("Admin activity log failed:", error.message);
@@ -33,16 +40,21 @@ const listAdminActivity = async (req, res) => {
     try {
         const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
         const limit = Math.min(100, Math.max(1, Number.parseInt(req.query.limit, 10) || 20));
+        const action = String(req.query.action || "").trim();
+        const filter = action ? { action } : {};
+        if (req.user?.role !== "super_admin") {
+            filter.actor = req.user._id;
+        }
 
         const [logs, total] = await Promise.all([
-            AdminActivityLog.find()
+            AdminActivityLog.find(filter)
                 .populate("actor", "name email")
                 .populate("targetUser", "name email")
                 .sort({ createdAt: -1 })
                 .skip((page - 1) * limit)
                 .limit(limit)
                 .lean(),
-            AdminActivityLog.countDocuments()
+            AdminActivityLog.countDocuments(filter)
         ]);
 
         return res.json({

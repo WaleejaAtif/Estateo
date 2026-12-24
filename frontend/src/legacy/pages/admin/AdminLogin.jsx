@@ -21,9 +21,10 @@ export default function AdminLogin() {
     setLoading(true);
 
     try {
-      const loggedInUser = await login(formData);
+      const result = await login(formData);
+      const loggedInUser = result?.user;
 
-      if (!loggedInUser || loggedInUser.role !== "admin") {
+      if (!loggedInUser || !["admin", "super_admin"].includes(loggedInUser.role)) {
         await logout();
         throw new Error("Access denied. Admin account required.");
       }

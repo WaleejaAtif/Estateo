@@ -67,6 +67,7 @@ export default function ManageAdmins() {
   const [activityLoading, setActivityLoading] = useState(true);
   const [activityPage, setActivityPage] = useState(1);
   const [activityTotalPages, setActivityTotalPages] = useState(1);
+  const [activityFilter, setActivityFilter] = useState("all");
 
   const loadAdmins = useCallback(async () => {
     setLoading(true);
@@ -116,6 +117,7 @@ export default function ManageAdmins() {
       const response = await adminService.getAdminActivityLogs({
         page: activityPage,
         limit: 10,
+        action: activityFilter === "all" ? undefined : activityFilter,
       });
       if (!response?.success) {
         throw new Error(response?.message || "Unable to load activity.");
@@ -127,7 +129,7 @@ export default function ManageAdmins() {
     } finally {
       setActivityLoading(false);
     }
-  }, [activityPage]);
+  }, [activityPage, activityFilter]);
 
   useEffect(() => {
     loadInvitations();
@@ -310,6 +312,11 @@ export default function ManageAdmins() {
         row.targetUser?.name || row.targetUser?.email || row.targetEmail || "—",
     },
     {
+      key: "ipAddress",
+      label: "IP",
+      render: (row) => row.ipAddress || "—",
+    },
+    {
       key: "details",
       label: "Details",
       render: (row) => (
@@ -427,6 +434,28 @@ export default function ManageAdmins() {
       />
 
       <h3 className="tn-admin-section-title">Activity History</h3>
+      <div className="tn-admin-filter-bar" style={{ marginBottom: "0.75rem" }}>
+        {[
+          { value: "all", label: "All Activity" },
+          { value: "user_login", label: "Logins" },
+          { value: "user_logout", label: "Logouts" },
+          { value: "login_failed", label: "Failed Logins" },
+        ].map((filter) => (
+          <button
+            key={filter.value}
+            type="button"
+            className={`tn-admin-filter-btn ${
+              activityFilter === filter.value ? "is-active" : ""
+            }`}
+            onClick={() => {
+              setActivityPage(1);
+              setActivityFilter(filter.value);
+            }}
+          >
+            {filter.label}
+          </button>
+        ))}
+      </div>
       <DataTable
         columns={activityColumns}
         data={activityLogs}

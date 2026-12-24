@@ -93,7 +93,7 @@ const createContact = async (req, res, next) => {
 
     try {
       const admins = await User.find({
-        role: "admin",
+        role: { $in: ["admin", "super_admin"] },
         accountStatus: "active",
       })
         .select("_id")

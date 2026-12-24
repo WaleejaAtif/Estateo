@@ -102,7 +102,7 @@ const notifyPropertyRejected = async (sellerId, property) => {
 };
 
 const notifyAdminsAboutReview = async (review) => {
-    const admins = await User.find({ role: "admin" }).select("_id").lean();
+    const admins = await User.find({ role: { $in: ["admin", "super_admin"] } }).select("_id").lean();
     const property = review.property?._id || review.property;
     const propertyTitle =
         review.property?.title || review.propertyTitle || "a property";

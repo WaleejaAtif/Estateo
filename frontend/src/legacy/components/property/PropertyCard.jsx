@@ -23,11 +23,12 @@ export default function PropertyCard({
     price,
     currency = "PKR",
     propertyType = "Villa",
-    purpose = "For Sale",
+    listingType,
+    purpose: purposeProp,
     bedrooms,
     bathrooms,
     area,
-    areaUnit = "Marla",
+    areaUnit: areaUnitProp,
     featured = false,
     images = [],
     image,
@@ -41,9 +42,27 @@ export default function PropertyCard({
     activeAgent?.agentType === "rent" ? "Rental Agent" : "Sale Agent";
   const whatsappDigits = String(activeAgent?.whatsapp || activeAgent?.phone || "")
     .replace(/\D/g, "");
+  const purpose =
+    purposeProp ||
+    (String(listingType || "").toLowerCase() === "rent" ? "For Rent" : "For Sale");
   const purposeFilter = String(purpose).toLowerCase().includes("rent")
     ? "rent"
     : "sale";
+  const areaValue =
+    typeof area === "object" && area !== null ? area.value : area;
+  const areaUnit =
+    typeof area === "object" && area !== null
+      ? area.unit
+      : areaUnitProp || "";
+  const locationText =
+    typeof location === "object" && location !== null
+      ? [location.area, location.sectorBlock, location.city]
+          .filter(Boolean)
+          .join(", ") || "Location unavailable"
+      : location;
+  const typeLabel = String(propertyType || "")
+    .replace(/_/g, " ")
+    .replace(/\b\w/g, (c) => c.toUpperCase());
   const coverImage =
     images?.[0]?.url ||
     images?.[0] ||
@@ -91,7 +110,7 @@ export default function PropertyCard({
         )}
 
         <div className="tn-prop-type-tag">
-          <PropertyBadge label={propertyType} variant="type" />
+          <PropertyBadge label={typeLabel || "Property"} variant="type" />
         </div>
       </div>
 
@@ -109,7 +128,7 @@ export default function PropertyCard({
           </Link>
         </h3>
 
-        <p className="tn-prop-location">{location}</p>
+        <p className="tn-prop-location">{locationText}</p>
 
         <div className="tn-prop-specs">
           {bedrooms !== undefined && bedrooms !== null && (
@@ -118,9 +137,9 @@ export default function PropertyCard({
           {bathrooms !== undefined && bathrooms !== null && (
             <span>{bathrooms} Baths</span>
           )}
-          {area && (
+          {areaValue !== undefined && areaValue !== null && areaValue !== "" && (
             <span>
-              {area} {areaUnit}
+              {areaValue} {areaUnit}
             </span>
           )}
         </div>

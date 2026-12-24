@@ -2,6 +2,7 @@ const mongoose = require("mongoose");
 const Agent = require("../models/Agent");
 const AgentAssignment = require("../models/AgentAssignment");
 const AgentChangeRequest = require("../models/AgentChangeRequest");
+const Conversation = require("../models/Conversation");
 const Property = require("../models/Property");
 const { createNotification } = require("../services/notificationService");
 
@@ -33,6 +34,7 @@ const recordAssignment = async ({
             previousAgent: previousAgentId || null,
             admin: adminId,
             action,
+            status: action === "unassigned" ? "inactive" : "active",
             reason: String(reason || "").trim().slice(0, 500)
         });
     } catch (error) {
@@ -382,6 +384,18 @@ exports.assignAgentToProperty = async (req, res) => {
 
         property.assignedAgent = agent?._id || null;
         await property.save();
+
+        if (agent?.user) {
+            await Conversation.updateMany(
+                { property: property._id },
+                { $set: { agent: agent._id, agentUser: agent.user } }
+            );
+        }
+
+        await AgentAssignment.updateMany(
+            { property: property._id, status: "active" },
+            { $set: { status: "inactive" } }
+        );
 
         const action = !agent
             ? "unassigned"
