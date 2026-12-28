@@ -1,5 +1,7 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import Button from "../../components/common/Button";
+import contentService from "../../services/contentService";
 
 const HERO_IMAGE_URL =
   "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1600&q=80";
@@ -22,52 +24,36 @@ const PROCESS_STEPS = [
   },
 ];
 
-const SERVICES = [
-  {
-    id: "srv-1",
-    tag: "01 · Campaigns",
-    title: "Real Estate Marketing & Lead Generation",
-    description:
-      "Targeted digital campaigns, buyer outreach, and high-intent inquiry funnels for residential and commercial properties.",
-    deliverables: [
-      "Audience & sector targeting",
-      "Campaign creative & copy",
-      "Qualified buyer & investor leads",
-    ],
-    ctaLabel: "Request Consultation",
-    ctaTo: "/contact?tour=private&service=marketing",
-  },
-  {
-    id: "srv-2",
-    tag: "02 · Launches",
-    title: "Project Launches & Positioning",
-    description:
-      "End-to-end launch strategy for new housing societies, towers, and developments across Islamabad and Rawalpindi.",
-    deliverables: [
-      "Launch roadmap & pricing narrative",
-      "Visual showcase & pitch decks",
-      "Private preview & booking flow",
-    ],
-    ctaLabel: "Plan a Launch",
-    ctaTo: "/contact?tour=private&service=launches",
-  },
-  {
-    id: "srv-3",
-    tag: "03 · Advisory",
-    title: "Property Branding & Private Viewings",
-    description:
-      "Editorial presentation, curated listing positioning, and scheduled private tours for signature homes and suites.",
-    deliverables: [
-      "Property positioning & highlights",
-      "Private tour coordination",
-      "Direct advisory with our team",
-    ],
-    ctaLabel: "Book Advisory",
-    ctaTo: "/contact?tour=private&service=advisory",
-  },
-];
-
 export default function Services() {
+  const [services, setServices] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    contentService
+      .getActiveServices()
+      .then((response) => {
+        if (!response?.success || !Array.isArray(response.services)) {
+          throw new Error(response?.message || "Unable to load services.");
+        }
+        if (active) setServices(response.services);
+      })
+      .catch((error) => {
+        if (active) {
+          setLoadError(
+            error?.data?.message || error?.message || "Unable to load services."
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   return (
     <div className="tn-public-page tn-services-page">
       {/* Animated Hero / Page Banner */}
@@ -138,22 +124,35 @@ export default function Services() {
           </div>
 
           <div className="tn-services-grid">
-            {SERVICES.map((service, idx) => (
+            {loading ? (
+              <p role="status">Loading services...</p>
+            ) : loadError ? (
+              <p role="alert">{loadError}</p>
+            ) : services.map((service, idx) => (
               <article
-                key={service.id}
+                key={service._id || service.slug}
                 className="tn-service-card tn-srv-anim-up"
                 style={{ animationDelay: `${0.08 * (idx + 1)}s` }}
               >
                 <div className="tn-service-card-top">
-                  <span className="tn-service-tag">{service.tag}</span>
-                  <span className="tn-service-index">Advisory</span>
+                  <span className="tn-service-tag">{service.tag || `0${idx + 1} · Advisory`}</span>
+                  {service.image ? (
+                    <img
+                      src={service.image}
+                      alt=""
+                      className="tn-service-index"
+                      style={{ width: 36, height: 36, objectFit: "cover", borderRadius: 8 }}
+                    />
+                  ) : (
+                    <span className="tn-service-index">Advisory</span>
+                  )}
                 </div>
 
                 <h2>{service.title}</h2>
                 <p>{service.description}</p>
 
                 <ul className="tn-service-list">
-                  {service.deliverables.map((item) => (
+                  {(service.deliverables || []).map((item) => (
                     <li key={item}>
                       <span className="tn-feature-bullet" aria-hidden="true">
                         ✦
@@ -164,9 +163,9 @@ export default function Services() {
                 </ul>
 
                 <div className="tn-service-footer">
-                  <Link to={service.ctaTo} className="tn-service-cta-link">
+                  <Link to={service.ctaTo || "/contact"} className="tn-service-cta-link">
                     <Button variant="outline" size="sm">
-                      {service.ctaLabel}
+                      {service.ctaLabel || "Request Consultation"}
                     </Button>
                   </Link>
                 </div>

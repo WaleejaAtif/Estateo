@@ -7,6 +7,7 @@ const {
   loginUser,
   logoutUser,
   getMe,
+  refreshAuthSession,
   forgotPassword,
   resetPassword
 } = require("../controllers/authController");
@@ -41,6 +42,7 @@ router.post(
 
 // Logout user
 router.post("/logout", logoutUser);
+router.post("/activity", protect, refreshAuthSession);
 
 // Get logged-in user
 router.get("/me", protect, getMe);

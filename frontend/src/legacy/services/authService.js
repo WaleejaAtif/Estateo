@@ -65,6 +65,10 @@ export const authService = {
     return user;
   },
 
+  touchSession() {
+    return api.post("/auth/activity", {});
+  },
+
   async logout() {
     try {
       return await api.post(

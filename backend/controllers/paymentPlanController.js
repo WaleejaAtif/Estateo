@@ -1,8 +1,6 @@
 const mongoose = require("mongoose");
 const PaymentPlan = require("../models/PaymentPlan");
 const Payment = require("../models/Payment");
-const Deal = require("../models/Deal");
-const Property = require("../models/Property");
 const User = require("../models/User");
 const Agent = require("../models/Agent");
 const AgentAssignment = require("../models/AgentAssignment");
@@ -12,7 +10,6 @@ const { logAdminActivity } = require("./adminActivityController");
 const INSTALLMENT_STATUSES = ["pending", "paid", "failed", "overdue", "refunded"];
 const PLAN_STATUSES = ["active", "completed", "cancelled"];
 const PAYOUT_STATUSES = ["pending", "processing", "paid"];
-const FREQUENCIES = ["weekly", "biweekly", "monthly"];
 
 const parsePagination = (query) => {
     const page = Number.parseInt(query.page, 10) || 1;
@@ -29,18 +26,6 @@ const planPopulate = [
     { path: "agreement", select: "agreedProposal agreedAt" },
     { path: "createdBy", select: "name email" }
 ];
-
-const addDays = (date, days) => {
-    const next = new Date(date);
-    next.setDate(next.getDate() + days);
-    return next;
-};
-
-const addMonths = (date, months) => {
-    const next = new Date(date);
-    next.setMonth(next.getMonth() + months);
-    return next;
-};
 
 const summarizePlan = (plan) => {
     const installments = Array.isArray(plan.installments) ? plan.installments : [];
@@ -227,160 +212,6 @@ const canAccessPlan = async (req, plan) => {
         return Boolean(assignment);
     }
     return false;
-};
-
-// Admin/Super Admin creates a payment plan for a deal.
-const createPlan = async (req, res) => {
-    try {
-        const { deal, totalAmount, installments, installmentCount, frequency, startDate, notes } =
-            req.body || {};
-
-        if (!mongoose.Types.ObjectId.isValid(deal)) {
-            return res.status(400).json({ success: false, message: "A valid deal is required." });
-        }
-
-        const dealDoc = await Deal.findById(deal).lean();
-        if (!dealDoc) {
-            return res.status(404).json({ success: false, message: "Deal not found." });
-        }
-        if (!dealDoc.buyer) {
-            return res.status(400).json({
-                success: false,
-                message: "This deal has no buyer yet. A payment plan requires a confirmed buyer."
-            });
-        }
-
-        const existing = await PaymentPlan.findOne({
-            deal: dealDoc._id,
-            status: { $in: ["active", "completed"] }
-        }).lean();
-        if (existing) {
-            return res.status(409).json({
-                success: false,
-                message: "An active or completed payment plan already exists for this deal."
-            });
-        }
-
-        const prop = await Property.findById(dealDoc.property)
-            .select("title price seller")
-            .lean();
-        if (!prop) {
-            return res.status(404).json({ success: false, message: "Property not found." });
-        }
-
-        const total = Number(totalAmount) || Number(dealDoc.dealValue) || Number(prop.price) || 0;
-        if (!Number.isFinite(total) || total <= 0) {
-            return res.status(400).json({
-                success: false,
-                message: "A valid total amount is required (deal value or property price missing)."
-            });
-        }
-
-        let generated = [];
-        if (Array.isArray(installments) && installments.length > 0) {
-            generated = installments.map((inst, index) => {
-                const amount = Number(inst.amount);
-                const dueDate = new Date(inst.dueDate);
-                if (!Number.isFinite(amount) || amount <= 0) {
-                    throw new Error(`Installment ${index + 1}: invalid amount.`);
-                }
-                if (Number.isNaN(dueDate.getTime())) {
-                    throw new Error(`Installment ${index + 1}: invalid due date.`);
-                }
-                return {
-                    label: String(inst.label || `Installment ${index + 1}`).slice(0, 80),
-                    amount,
-                    dueDate,
-                    status: "pending",
-                    notes: String(inst.notes || "").slice(0, 1000)
-                };
-            });
-        } else {
-            const count = Number(installmentCount);
-            if (!Number.isInteger(count) || count < 1 || count > 60) {
-                return res.status(400).json({
-                    success: false,
-                    message: "Provide either explicit installments or a valid installment count (1-60)."
-                });
-            }
-            const freq = FREQUENCIES.includes(frequency) ? frequency : "monthly";
-            const start = startDate ? new Date(startDate) : new Date();
-            if (Number.isNaN(start.getTime())) {
-                return res.status(400).json({ success: false, message: "Invalid start date." });
-            }
-            const base = Math.floor((total / count) * 100) / 100;
-            let allocated = 0;
-            for (let i = 0; i < count; i += 1) {
-                const isLast = i === count - 1;
-                const amount = isLast
-                    ? Math.round((total - allocated) * 100) / 100
-                    : base;
-                allocated += amount;
-                const dueDate =
-                    freq === "weekly"
-                        ? addDays(start, i * 7)
-                        : freq === "biweekly"
-                          ? addDays(start, i * 14)
-                          : addMonths(start, i);
-                generated.push({
-                    label: `Installment ${i + 1} of ${count}`,
-                    amount,
-                    dueDate,
-                    status: "pending",
-                    notes: ""
-                });
-            }
-        }
-
-        const generatedTotal = generated.reduce((sum, i) => sum + i.amount, 0);
-        if (Math.abs(generatedTotal - total) > 0.01) {
-            return res.status(400).json({
-                success: false,
-                message: `Installment amounts (${generatedTotal.toFixed(2)}) must equal the total (${total.toFixed(2)}).`
-            });
-        }
-
-        const plan = await PaymentPlan.create({
-            deal: dealDoc._id,
-            property: dealDoc.property,
-            buyer: dealDoc.buyer,
-            seller: dealDoc.seller,
-            agent: dealDoc.agent || null,
-            totalAmount: total,
-            currency: "PKR",
-            status: "active",
-            installments: generated,
-            sellerPayout: { status: "pending", amount: 0 },
-            createdBy: req.user._id
-        });
-
-        const agentUid = await agentUserId(dealDoc.agent);
-        await notifyMany([...planStakeholders(plan), agentUid], {
-            title: "Payment Plan Created",
-            message: `A payment plan of PKR ${total.toLocaleString()} with ${generated.length} installment(s) was created for "${prop.title}".`,
-            type: "system",
-            relatedProperty: plan.property
-        });
-
-        await logAdminActivity({
-            actor: req.user,
-            action: "payment_plan_created",
-            targetUser: plan.buyer,
-            details: `Plan for deal ${dealDoc._id}, total PKR ${total}, ${generated.length} installments`,
-            ipAddress: req.ip,
-            userAgent: req.headers["user-agent"]
-        }).catch(() => null);
-
-        const populated = await PaymentPlan.findById(plan._id).populate(planPopulate).lean();
-        return res.status(201).json({
-            success: true,
-            message: "Payment plan created.",
-            plan: decoratePlan(populated)
-        });
-    } catch (error) {
-        console.error("Payment plan creation failed:", error.message);
-        return res.status(500).json({ success: false, message: "Unable to create payment plan." });
-    }
 };
 
 const listPlans = async (req, res) => {
@@ -837,97 +668,11 @@ const getReportSummary = async (req, res) => {
     }
 };
 
-// CSV export of plans + installments.
-const exportPlansCsv = async (req, res) => {
-    try {
-        const filter = await buildPlanFilter(req);
-        const plans = await PaymentPlan.find(filter)
-            .populate(planPopulate)
-            .sort({ createdAt: -1 })
-            .limit(5000)
-            .lean();
-
-        const escape = (value) => {
-            const str = String(value ?? "");
-            if (/[",\n]/.test(str)) return `"${str.replace(/"/g, '""')}"`;
-            return str;
-        };
-
-        const header = [
-            "Plan ID",
-            "Deal ID",
-            "Property",
-            "Buyer",
-            "Seller",
-            "Agent",
-            "Plan Status",
-            "Total Amount",
-            "Paid Total",
-            "Remaining",
-            "Completion %",
-            "Installment #",
-            "Label",
-            "Amount",
-            "Due Date",
-            "Status",
-            "Paid At",
-            "Transaction Ref",
-            "Payout Status",
-            "Payout Ref"
-        ];
-
-        const lines = [header.join(",")];
-        plans.forEach((plan) => {
-            const s = summarizePlan(plan);
-            (plan.installments || []).forEach((inst, index) => {
-                lines.push(
-                    [
-                        plan._id,
-                        plan.deal?._id || plan.deal,
-                        plan.property?.title || "",
-                        plan.buyer?.name || "",
-                        plan.seller?.name || "",
-                        plan.agent?.name || "",
-                        plan.status,
-                        s.totalAmount,
-                        s.paidTotal,
-                        s.remainingBalance,
-                        s.completionPercent,
-                        index + 1,
-                        inst.label || "",
-                        inst.amount,
-                        inst.dueDate ? new Date(inst.dueDate).toISOString().slice(0, 10) : "",
-                        inst.status,
-                        inst.paidAt ? new Date(inst.paidAt).toISOString() : "",
-                        inst.transactionReference || "",
-                        plan.sellerPayout?.status || "",
-                        plan.sellerPayout?.transactionReference || ""
-                    ]
-                        .map(escape)
-                        .join(",")
-                );
-            });
-        });
-
-        res.setHeader("Content-Type", "text/csv; charset=utf-8");
-        res.setHeader(
-            "Content-Disposition",
-            `attachment; filename="payment-plans-${new Date().toISOString().slice(0, 10)}.csv"`
-        );
-        return res.send(lines.join("\n"));
-    } catch (error) {
-        console.error("Payment export failed:", error.message);
-        return res.status(500).json({ success: false, message: "Unable to export payment plans." });
-    }
-};
-
 module.exports = {
-    createPlan,
     listPlans,
     getPlan,
     updateInstallmentStatus,
     updatePayout,
     getReportSummary,
-    exportPlansCsv,
     summarizePlan
 };

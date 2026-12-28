@@ -35,7 +35,9 @@ const {
 } = require("../controllers/agentAssignmentController");
 const {
     getAdminDeals,
+    getAdminDealApprovals,
     getAdminDealById,
+    exportHistoricalDeals,
     decideDeal,
     getAgentAnalytics
 } = require("../controllers/adminDealController");
@@ -54,10 +56,25 @@ const {
     previewImport,
     importProperties
 } = require("../controllers/propertyImportController");
+const {
+    getAdminBlogs,
+    createBlog,
+    updateBlog,
+    updateBlogStatus,
+    deleteBlog,
+    getAdminServices,
+    createService,
+    updateService,
+    updateServiceStatus,
+    deleteService
+} = require("../controllers/contentController");
 
 const { protect } = require("../middleware/authMiddleware");
 const { adminOnly, superAdminOnly } = require("../middleware/roleMiddleware");
-const { agentImageUpload } = require("../middleware/uploadMiddleware");
+const {
+    agentImageUpload,
+    contentImageUpload
+} = require("../middleware/uploadMiddleware");
 
 router.use(protect, adminOnly);
 
@@ -99,9 +116,23 @@ router.get("/contact-messages", getAdminContactMessages);
 router.patch("/contact-messages/:id/status", updateAdminContactStatus);
 router.patch("/contact-messages/:id/assignment", assignContactAgent);
 
+router.get("/deals/export.xlsx", superAdminOnly, exportHistoricalDeals);
+router.get("/deals/approvals", getAdminDealApprovals);
 router.get("/deals", getAdminDeals);
 router.get("/deals/:id", getAdminDealById);
 router.get("/agent-analytics", getAgentAnalytics);
 router.patch("/deals/:id/decision", decideDeal);
+
+router.get("/blogs", superAdminOnly, getAdminBlogs);
+router.post("/blogs", superAdminOnly, contentImageUpload, createBlog);
+router.put("/blogs/:id", superAdminOnly, contentImageUpload, updateBlog);
+router.patch("/blogs/:id/status", superAdminOnly, updateBlogStatus);
+router.delete("/blogs/:id", superAdminOnly, deleteBlog);
+
+router.get("/services", superAdminOnly, getAdminServices);
+router.post("/services", superAdminOnly, contentImageUpload, createService);
+router.put("/services/:id", superAdminOnly, contentImageUpload, updateService);
+router.patch("/services/:id/status", superAdminOnly, updateServiceStatus);
+router.delete("/services/:id", superAdminOnly, deleteService);
 
 module.exports = router;

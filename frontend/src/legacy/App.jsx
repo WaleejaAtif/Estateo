@@ -7,6 +7,7 @@ import { NotificationProvider } from "./context/NotificationContext";
 
 // Layout & Routing
 import ScrollToTop from "./components/common/ScrollToTop";
+import SessionRedirector from "./components/auth/SessionRedirector";
 import AppRoutes from "./routes/AppRoutes";
 
 export default function App() {
@@ -16,6 +17,7 @@ export default function App() {
         <NotificationProvider>
           <BrowserRouter>
             <ScrollToTop />
+            <SessionRedirector />
             <AppRoutes />
           </BrowserRouter>
         </NotificationProvider>

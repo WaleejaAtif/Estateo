@@ -2,7 +2,7 @@ const crypto = require("crypto");
 const mongoose = require("mongoose");
 const User = require("../models/User");
 const AdminInvitation = require("../models/AdminInvitation");
-const generateToken = require("../utils/generateToken");
+const { issueAuthSession } = require("../utils/authSession");
 const { sendAdminInvitationEmail } = require("../services/emailService");
 const { logAdminActivity } = require("./adminActivityController");
 const getFrontendUrl = require("../utils/frontendUrl");
@@ -16,13 +16,6 @@ const hashInviteToken = (token) =>
 const buildActivationUrl = (token) => {
     return `${getFrontendUrl()}/activate-admin?token=${token}`;
 };
-
-const getCookieOptions = () => ({
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
-    maxAge: 7 * 24 * 60 * 60 * 1000
-});
 
 const serializeInvitation = (invitation) => ({
     _id: invitation._id,
@@ -390,8 +383,7 @@ const activateInvitation = async (req, res) => {
             details: `Admin account activated for ${user.name}.`
         });
 
-        const jwt = generateToken(user._id);
-        res.cookie("token", jwt, getCookieOptions());
+        await issueAuthSession(user, res);
 
         return res.status(201).json({
             success: true,

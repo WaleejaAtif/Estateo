@@ -116,20 +116,24 @@ const validateProposal = (body, { partial = false } = {}) => {
             ? body.preferredDates.map((d) => new Date(d)).filter((d) => !Number.isNaN(d.getTime()))
             : [];
 
-        const financed = proposal.totalAmount - downPayment;
+        const normalizedDownPayment = Math.round(downPayment * 100) / 100;
+        const normalizedInstallmentAmount = Math.round(installmentAmount * 100) / 100;
+        const financed =
+            Math.round((proposal.totalAmount - normalizedDownPayment) * 100) / 100;
         if (financed <= 0) {
             return { error: "Down payment cannot equal or exceed the total amount." };
         }
-        const expected = Math.round(installmentAmount * installmentCount * 100) / 100;
-        if (Math.abs(expected - financed) > 1) {
+        const expected =
+            Math.round(normalizedInstallmentAmount * installmentCount * 100) / 100;
+        if (Math.abs(expected - financed) > 0.01) {
             return {
                 error: `Installment amount × count (${expected.toFixed(2)}) must equal total minus down payment (${financed.toFixed(2)}).`
             };
         }
 
-        proposal.downPayment = Math.round(downPayment * 100) / 100;
+        proposal.downPayment = normalizedDownPayment;
         proposal.installmentCount = installmentCount;
-        proposal.installmentAmount = Math.round(installmentAmount * 100) / 100;
+        proposal.installmentAmount = normalizedInstallmentAmount;
         proposal.frequency = frequency;
         proposal.preferredDates = preferredDates.slice(0, 60);
     }
@@ -166,6 +170,7 @@ const buildSchedule = (proposal) => {
             status: "pending"
         });
     }
+    let allocated = proposal.downPayment;
     for (let i = 0; i < proposal.installmentCount; i += 1) {
         const preferred = proposal.preferredDates?.[i + (proposal.downPayment > 0 ? 1 : 0)];
         let dueDate;
@@ -178,9 +183,13 @@ const buildSchedule = (proposal) => {
         } else {
             dueDate = addMonths(start, i + 1);
         }
+        const amount = i === proposal.installmentCount - 1
+            ? Math.round((proposal.totalAmount - allocated) * 100) / 100
+            : proposal.installmentAmount;
+        allocated += amount;
         installments.push({
             label: `Installment ${i + 1} of ${proposal.installmentCount}`,
-            amount: proposal.installmentAmount,
+            amount,
             dueDate,
             status: "pending"
         });
@@ -746,5 +755,7 @@ module.exports = {
     getAgreement,
     sellerRespond,
     buyerRespond,
-    updatePreference
+    updatePreference,
+    validateProposal,
+    buildSchedule
 };

@@ -9,7 +9,6 @@ import Modal from "../../components/common/Modal";
 import Pagination from "../../components/common/Pagination";
 import Loader from "../../components/common/Loader";
 import paymentPlanService from "../../services/paymentPlanService";
-import adminService from "../../services/adminService";
 
 const PAGE_SIZE = 10;
 
@@ -18,12 +17,6 @@ const PLAN_STATUS_OPTIONS = [
   { value: "active", label: "Active" },
   { value: "completed", label: "Completed" },
   { value: "cancelled", label: "Cancelled" },
-];
-
-const FREQUENCY_OPTIONS = [
-  { value: "monthly", label: "Monthly" },
-  { value: "biweekly", label: "Bi-weekly" },
-  { value: "weekly", label: "Weekly" },
 ];
 
 const formatAmount = (amount, currency = "PKR") =>
@@ -58,17 +51,6 @@ export default function ManagePaymentPlans() {
   const [success, setSuccess] = useState("");
   const requestId = useRef(0);
 
-  const [createOpen, setCreateOpen] = useState(false);
-  const [deals, setDeals] = useState([]);
-  const [dealsLoading, setDealsLoading] = useState(false);
-  const [createForm, setCreateForm] = useState({
-    deal: "",
-    totalAmount: "",
-    installmentCount: "4",
-    frequency: "monthly",
-    startDate: "",
-  });
-  const [createError, setCreateError] = useState("");
   const [saving, setSaving] = useState(false);
 
   const [detail, setDetail] = useState(null);
@@ -79,7 +61,6 @@ export default function ManagePaymentPlans() {
   const [payoutOpen, setPayoutOpen] = useState(false);
   const [payoutForm, setPayoutForm] = useState({ status: "processing", transactionReference: "", amount: "", notes: "" });
   const [payoutError, setPayoutError] = useState("");
-  const [exporting, setExporting] = useState(false);
 
   const loadPlans = useCallback(async () => {
     const activeRequest = ++requestId.current;
@@ -125,64 +106,6 @@ export default function ManagePaymentPlans() {
       active = false;
     };
   }, [loadPlans, loadSummary]);
-
-  const openCreate = async () => {
-    setCreateOpen(true);
-    setCreateError("");
-    setCreateForm({ deal: "", totalAmount: "", installmentCount: "4", frequency: "monthly", startDate: "" });
-    setDealsLoading(true);
-    try {
-      const response = await adminService.getAdminDeals({ limit: 100 });
-      const list = Array.isArray(response?.deals) ? response.deals : [];
-      setDeals(list.filter((d) => d.buyer && ["approved", "completed", "documentation", "negotiation"].includes(d.status)));
-    } catch {
-      setDeals([]);
-    } finally {
-      setDealsLoading(false);
-    }
-  };
-
-  const handleCreateForm = (event) => {
-    const { name, value } = event.target;
-    setCreateForm((prev) => ({ ...prev, [name]: value }));
-    if (createError) setCreateError("");
-  };
-
-  const handleCreate = async (event) => {
-    event.preventDefault();
-    if (saving) return;
-    if (!createForm.deal) {
-      setCreateError("Please select a deal.");
-      return;
-    }
-    const count = Number(createForm.installmentCount);
-    if (!Number.isInteger(count) || count < 1 || count > 60) {
-      setCreateError("Installment count must be between 1 and 60.");
-      return;
-    }
-    setSaving(true);
-    setCreateError("");
-    try {
-      const payload = {
-        deal: createForm.deal,
-        installmentCount: count,
-        frequency: createForm.frequency,
-      };
-      if (createForm.totalAmount) payload.totalAmount = Number(createForm.totalAmount);
-      if (createForm.startDate) payload.startDate = createForm.startDate;
-      const response = await paymentPlanService.create(payload);
-      if (!response?.success) {
-        throw new Error(response?.message || "Unable to create payment plan.");
-      }
-      setCreateOpen(false);
-      setSuccess(response.message || "Payment plan created.");
-      await Promise.all([loadPlans(), loadSummary()]);
-    } catch (createErr) {
-      setCreateError(createErr?.data?.message || createErr?.message || "Unable to create payment plan.");
-    } finally {
-      setSaving(false);
-    }
-  };
 
   const openDetail = async (plan) => {
     setDetailLoading(true);
@@ -249,20 +172,6 @@ export default function ManagePaymentPlans() {
       setPayoutError(payoutErr?.data?.message || payoutErr?.message || "Unable to update payout.");
     } finally {
       setSaving(false);
-    }
-  };
-
-  const handleExport = async () => {
-    setExporting(true);
-    setError("");
-    try {
-      await paymentPlanService.exportCsv({
-        status: statusFilter === "all" ? undefined : statusFilter,
-      });
-    } catch (exportErr) {
-      setError(exportErr?.message || "Export failed.");
-    } finally {
-      setExporting(false);
     }
   };
 
@@ -342,16 +251,6 @@ export default function ManagePaymentPlans() {
         breadcrumb="Admin Control Panel"
         title="Payment Plans"
         subtitle="Monitor agreed payment plans, review buyer proofs under Payments, and manage seller payouts."
-        actions={
-          <div style={{ display: "flex", gap: 8 }}>
-            <Button variant="secondary" size="sm" onClick={handleExport} loading={exporting}>
-              Export CSV
-            </Button>
-            <Button variant="primary" size="sm" onClick={openCreate}>
-              New Payment Plan
-            </Button>
-          </div>
-        }
       />
 
       {summary && (
@@ -409,85 +308,10 @@ export default function ManagePaymentPlans() {
           data={plans}
           loading={loading}
           emptyTitle="No Payment Plans"
-          emptyDescription="Create a payment plan from an approved deal to start tracking installments."
+          emptyDescription="Payment plans appear here after buyers and sellers mutually approve an agreement."
         />
       )}
       <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
-
-      {/* Create plan modal */}
-      <Modal
-        isOpen={createOpen}
-        onClose={() => !saving && setCreateOpen(false)}
-        title="New Payment Plan"
-        subtitle="Generate equal installments for a deal. Total defaults to deal value or property price."
-        closeOnBackdrop={!saving}
-      >
-        <form className="tn-form" onSubmit={handleCreate} noValidate>
-          {createError && (
-            <div className="tn-form-alert tn-form-alert--error" role="alert">
-              {createError}
-            </div>
-          )}
-          <Select
-            label="Deal"
-            name="deal"
-            options={[
-              { value: "", label: dealsLoading ? "Loading deals..." : "Select a deal" },
-              ...deals.map((deal) => ({
-                value: deal._id,
-                label: `${deal.property?.title || "Property"} — ${deal.buyer?.name || "Buyer"} (${deal.status})`,
-              })),
-            ]}
-            value={createForm.deal}
-            onChange={handleCreateForm}
-            required
-          />
-          <div className="tn-form-grid-2">
-            <Input
-              label="Total Amount (PKR)"
-              type="number"
-              name="totalAmount"
-              value={createForm.totalAmount}
-              onChange={handleCreateForm}
-              helperText="Optional — defaults to deal value / property price."
-            />
-            <Input
-              label="Number of Installments"
-              type="number"
-              name="installmentCount"
-              value={createForm.installmentCount}
-              onChange={handleCreateForm}
-              required
-            />
-          </div>
-          <div className="tn-form-grid-2">
-            <Select
-              label="Frequency"
-              name="frequency"
-              options={FREQUENCY_OPTIONS}
-              value={createForm.frequency}
-              onChange={handleCreateForm}
-              required
-            />
-            <Input
-              label="First Due Date"
-              type="date"
-              name="startDate"
-              value={createForm.startDate}
-              onChange={handleCreateForm}
-              helperText="Defaults to today."
-            />
-          </div>
-          <div className="tn-form-actions">
-            <Button type="button" variant="outline" onClick={() => setCreateOpen(false)} disabled={saving}>
-              Cancel
-            </Button>
-            <Button type="submit" variant="primary" loading={saving}>
-              Create Plan
-            </Button>
-          </div>
-        </form>
-      </Modal>
 
       {/* Plan detail modal */}
       <Modal

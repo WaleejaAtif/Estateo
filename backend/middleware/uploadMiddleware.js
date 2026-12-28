@@ -92,6 +92,21 @@ const verificationDocumentUpload = (req, res, next) => {
     });
 };
 
+const contentImageUpload = (req, res, next) => {
+    upload.single("image")(req, res, (error) => {
+        if (error) {
+            const message = error.code === "LIMIT_FILE_SIZE"
+                ? "Content images must not exceed 5 MB."
+                : error.message || "Content image upload failed.";
+            return res.status(error.statusCode || 400).json({
+                success: false,
+                message
+            });
+        }
+        next();
+    });
+};
+
 const uploadToCloudinary = async (fileBuffer) => {
     assertConfigured();
 
@@ -138,6 +153,30 @@ const uploadAgentImageToCloudinary = (fileBuffer) =>
         stream.end(fileBuffer);
     });
 
+const uploadContentImageToCloudinary = (fileBuffer, contentType) =>
+    new Promise((resolve, reject) => {
+        try {
+            assertConfigured();
+        } catch (error) {
+            reject(error);
+            return;
+        }
+
+        const stream = cloudinary.uploader.upload_stream(
+            {
+                folder: `estateo/${contentType === "blog" ? "blogs" : "services"}`,
+                transformation: [{ width: 1600, height: 1200, crop: "limit" }],
+                resource_type: "image"
+            },
+            (error, result) => {
+                if (error) reject(error);
+                else resolve(result);
+            }
+        );
+
+        stream.end(fileBuffer);
+    });
+
 const deleteCloudinaryImage = (publicId) => {
     assertConfigured();
     return cloudinary.uploader.destroy(publicId, { resource_type: "image" });
@@ -147,7 +186,9 @@ module.exports = {
     upload,
     agentImageUpload,
     verificationDocumentUpload,
+    contentImageUpload,
     uploadToCloudinary,
     uploadAgentImageToCloudinary,
+    uploadContentImageToCloudinary,
     deleteCloudinaryImage
 };

@@ -1,4 +1,4 @@
-import api from "./api";
+import api, { API_BASE_URL, getAuthToken } from "./api";
 
 const requireId = (id, label) => {
   if (!id) throw new Error(`${label} ID is required.`);
@@ -69,6 +69,80 @@ const adminService = {
 
   getAdminDeals(params = {}) {
     return api.get("/admin/deals", params);
+  },
+
+  getBlogs() {
+    return api.get("/admin/blogs");
+  },
+
+  createBlog(payload) {
+    return api.post("/admin/blogs", payload);
+  },
+
+  updateBlog(id, payload) {
+    return api.put(`/admin/blogs/${requireId(id, "Blog")}`, payload);
+  },
+
+  updateBlogStatus(id, status) {
+    return api.patch(`/admin/blogs/${requireId(id, "Blog")}/status`, { status });
+  },
+
+  deleteBlog(id) {
+    return api.delete(`/admin/blogs/${requireId(id, "Blog")}`);
+  },
+
+  getServices() {
+    return api.get("/admin/services");
+  },
+
+  createService(payload) {
+    return api.post("/admin/services", payload);
+  },
+
+  updateService(id, payload) {
+    return api.put(`/admin/services/${requireId(id, "Service")}`, payload);
+  },
+
+  updateServiceStatus(id, isActive) {
+    return api.patch(`/admin/services/${requireId(id, "Service")}/status`, {
+      isActive,
+    });
+  },
+
+  deleteService(id) {
+    return api.delete(`/admin/services/${requireId(id, "Service")}`);
+  },
+
+  getAdminDealApprovals(params = {}) {
+    return api.get("/admin/deals/approvals", params);
+  },
+
+  async downloadHistoricalDeals() {
+    const token = getAuthToken();
+    const response = await fetch(
+      `${API_BASE_URL}/admin/deals/export.xlsx`,
+      {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        credentials: "include",
+      }
+    );
+    if (!response.ok) {
+      const contentType = response.headers.get("content-type") || "";
+      const data = contentType.includes("application/json")
+        ? await response.json().catch(() => null)
+        : null;
+      throw new Error(data?.message || "Unable to download the historical deals workbook.");
+    }
+
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "estateo-historical-deals.xlsx";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
   },
 
   getContactMessages(params = {}) {

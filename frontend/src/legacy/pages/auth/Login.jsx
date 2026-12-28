@@ -1,13 +1,18 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import LoginForm from "../../components/forms/LoginForm";
 import { useAuth } from "../../hooks/useAuth";
 
 export default function Login() {
   const navigate = useNavigate();
-  const { login } = useAuth();
+  const location = useLocation();
+  const { login, error: authError, sessionExpired } = useAuth();
   const [loading, setLoading] = useState(false);
-  const [errorMsg, setErrorMsg] = useState("");
+  const [errorMsg, setErrorMsg] = useState(
+    location.state?.sessionExpired
+      ? "Your session expired due to inactivity. Please sign in again."
+      : ""
+  );
 
   const handleLogin = async (formValues) => {
     setLoading(true);
@@ -63,7 +68,13 @@ export default function Login() {
         <LoginForm
           onSubmit={handleLogin}
           loading={loading}
-          serverError={errorMsg}
+          serverError={
+            errorMsg ||
+            authError ||
+            (sessionExpired
+              ? "Your session expired due to inactivity. Please sign in again."
+              : "")
+          }
         />
 
         <div className="tn-auth-footer-note">

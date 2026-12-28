@@ -2,7 +2,14 @@
 const crypto = require("crypto");
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
+const AuthSession = require("../models/AuthSession");
+const { issueAuthSession } = require("../utils/authSession");
 const generateToken = require("../utils/generateToken");
+const {
+    SESSION_IDLE_TIMEOUT_MS,
+    getAuthCookieOptions,
+    getClearAuthCookieOptions
+} = require("../utils/sessionConfig");
 const { sendPasswordResetEmail } = require("../services/emailService");
 const getFrontendUrl = require("../utils/frontendUrl");
 const { logAdminActivity } = require("./adminActivityController");
@@ -35,14 +42,6 @@ const getResetEmailFailureMessage = (error) => {
         : "";
     return `The email provider rejected the reset email${errorCode}. Check the backend terminal for details.`;
 };
-
-// Cookie configuration
-const getCookieOptions = () => ({
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
-    maxAge: 7 * 24 * 60 * 60 * 1000
-});
 
 const getRequestMeta = (req) => ({
     ipAddress:
@@ -137,11 +136,7 @@ const registerUser = async (req, res) => {
             role: userRole
         });
 
-        // Generate JWT
-        const token = generateToken(user._id);
-
-        // Set secure HTTP-only cookie
-        res.cookie("token", token, getCookieOptions());
+        await issueAuthSession(user, res);
 
         return res.status(201).json({
             success: true,
@@ -236,11 +231,7 @@ const loginUser = async (req, res) => {
             ...requestMeta
         });
 
-        // Generate JWT
-        const token = generateToken(user._id);
-
-        // Set cookie
-        res.cookie("token", token, getCookieOptions());
+        await issueAuthSession(user, res);
 
         return res.status(200).json({
             success: true,
@@ -270,38 +261,122 @@ const loginUser = async (req, res) => {
 
 // Logout User
 const logoutUser = async (req, res) => {
+    let invalidationError = null;
+    let decoded;
     try {
-        const token = req.cookies?.token;
-        if (token && process.env.JWT_SECRET) {
-            const decoded = jwt.verify(token, process.env.JWT_SECRET);
-            if (decoded?.id) {
-                const user = await User.findById(decoded.id).select("name email role");
-                if (user) {
-                    await logAdminActivity({
-                        actor: user._id,
-                        action: "user_logout",
-                        targetUser: user._id,
-                        targetEmail: user.email,
-                        details: `Role: ${user.role}`,
-                        ...getRequestMeta(req)
-                    });
+        const token =
+            req.cookies?.token ||
+            (req.headers.authorization?.startsWith("Bearer ")
+                ? req.headers.authorization.slice(7)
+                : "");
+        if (token && !process.env.JWT_SECRET) {
+            throw new Error("JWT_SECRET is not configured.");
+        }
+
+        if (token) {
+            try {
+                decoded = jwt.verify(token, process.env.JWT_SECRET, {
+                    ignoreExpiration: true
+                });
+            } catch {
+                decoded = null;
+            }
+
+            if (decoded?.id && decoded?.sid) {
+                await AuthSession.findOneAndUpdate(
+                    {
+                        _id: decoded.sid,
+                        user: decoded.id,
+                        revokedAt: null
+                    },
+                    {
+                        $set: {
+                            revokedAt: new Date(),
+                            expiresAt: new Date()
+                        }
+                    },
+                    { new: true }
+                );
+                try {
+                    const user = await User.findById(decoded.id).select("name email role");
+                    if (user) {
+                        await logAdminActivity({
+                            actor: user._id,
+                            action: "user_logout",
+                            targetUser: user._id,
+                            targetEmail: user.email,
+                            details: `Role: ${user.role}`,
+                            ...getRequestMeta(req)
+                        });
+                    }
+                } catch (error) {
+                    console.error("Logout activity logging failed:", error.message);
                 }
             }
         }
     } catch (error) {
-        // Ignore logout logging errors; the session cookie is still cleared.
+        invalidationError = error;
+        console.error("Session invalidation failed during logout:", error.message);
     }
 
-    res.clearCookie("token", {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: process.env.NODE_ENV === "production" ? "none" : "lax"
-    });
+    res.clearCookie("token", getClearAuthCookieOptions());
+
+    if (invalidationError) {
+        return res.status(503).json({
+            success: false,
+            message: "Logout could not invalidate the server session. Please retry."
+        });
+    }
 
     return res.status(200).json({
         success: true,
         message: "Logged out successfully."
     });
+};
+
+const refreshAuthSession = async (req, res) => {
+    const now = new Date();
+    try {
+        const session = await AuthSession.findOneAndUpdate(
+            {
+                _id: req.authSession._id,
+                user: req.user._id,
+                revokedAt: null,
+                expiresAt: { $gt: now }
+            },
+            {
+                $set: {
+                    lastActivityAt: now,
+                    expiresAt: new Date(now.getTime() + SESSION_IDLE_TIMEOUT_MS)
+                }
+            },
+            { new: true }
+        );
+
+        if (!session) {
+            res.clearCookie("token", getClearAuthCookieOptions());
+            return res.status(401).json({
+                success: false,
+                message: "Your session has expired. Please sign in again."
+            });
+        }
+
+        res.cookie(
+            "token",
+            generateToken(req.user._id, session._id),
+            getAuthCookieOptions()
+        );
+        return res.json({
+            success: true,
+            expiresAt: session.expiresAt
+        });
+    } catch (error) {
+        console.error("Session activity refresh failed:", error.message);
+        return res.status(500).json({
+            success: false,
+            message: "Unable to refresh your session."
+        });
+    }
 };
 
 // Get Logged-in User
@@ -424,6 +499,7 @@ module.exports = {
     loginUser,
     logoutUser,
     getMe,
+    refreshAuthSession,
     forgotPassword,
     resetPassword
 };

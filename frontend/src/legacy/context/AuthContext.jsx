@@ -13,9 +13,13 @@ import {
   getStoredUser,
   clearAuthSession,
   setStoredUser,
+  AUTH_USER_STORAGE_KEY,
+  SESSION_ACTIVITY_STORAGE_KEY,
 } from "../services/api";
 
 const AuthContext = createContext(null);
+const SESSION_IDLE_TIMEOUT_MS = 15 * 60 * 1000;
+const SESSION_SYNC_INTERVAL_MS = 30 * 1000;
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => getStoredUser());
@@ -25,9 +29,11 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
 
   const [error, setError] = useState("");
+  const [sessionExpired, setSessionExpired] = useState(false);
 
   // Verify the actual backend cookie session.
   const refreshUser = useCallback(async () => {
+    const hadStoredUser = Boolean(getStoredUser());
     setLoading(true);
 
     try {
@@ -40,6 +46,7 @@ export function AuthProvider({ children }) {
       setStoredUser(currentUser);
       setUser(currentUser);
       setIsAuthenticated(true);
+      setSessionExpired(false);
       setError("");
 
       return currentUser;
@@ -53,6 +60,9 @@ export function AuthProvider({ children }) {
           ? ""
           : err?.message || "Unable to verify your session."
       );
+      if (err?.status === 401 && hadStoredUser) {
+        setSessionExpired(true);
+      }
 
       return null;
     } finally {
@@ -62,7 +72,14 @@ export function AuthProvider({ children }) {
 
   // Check session when application starts.
   useEffect(() => {
-    refreshUser();
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) refreshUser();
+    });
+
+    return () => {
+      active = false;
+    };
   }, [refreshUser]);
 
   useEffect(() => {
@@ -71,6 +88,7 @@ export function AuthProvider({ children }) {
       setUser(null);
       setIsAuthenticated(false);
       setLoading(false);
+      setSessionExpired(true);
     };
 
     window.addEventListener("auth:session-expired", handleSessionExpired);
@@ -78,6 +96,131 @@ export function AuthProvider({ children }) {
       window.removeEventListener("auth:session-expired", handleSessionExpired);
     };
   }, []);
+
+  useEffect(() => {
+    const handleOtherTabLogout = (event) => {
+      if (event.key !== AUTH_USER_STORAGE_KEY || event.newValue !== null) return;
+      const lastActivity = Number(localStorage.getItem(SESSION_ACTIVITY_STORAGE_KEY));
+      setUser(null);
+      setIsAuthenticated(false);
+      setLoading(false);
+      setSessionExpired(
+        Number.isFinite(lastActivity) &&
+          lastActivity > 0 &&
+          Date.now() - lastActivity >= SESSION_IDLE_TIMEOUT_MS
+      );
+    };
+    window.addEventListener("storage", handleOtherTabLogout);
+    return () => window.removeEventListener("storage", handleOtherTabLogout);
+  }, []);
+
+  useEffect(() => {
+    if (!isAuthenticated) return undefined;
+
+    let lastActivityAt = Date.now();
+    let lastServerSyncAt = 0;
+    let serverSyncPending = false;
+    let expired = false;
+    let timeoutId;
+
+    const readSharedActivity = () => {
+      const sharedActivity = Number(localStorage.getItem(SESSION_ACTIVITY_STORAGE_KEY));
+      if (Number.isFinite(sharedActivity) && sharedActivity > lastActivityAt) {
+        lastActivityAt = sharedActivity;
+      }
+    };
+
+    const touchServer = async () => {
+      const now = Date.now();
+      if (
+        document.visibilityState === "hidden" ||
+        serverSyncPending ||
+        now - lastServerSyncAt < SESSION_SYNC_INTERVAL_MS
+      ) {
+        return;
+      }
+      serverSyncPending = true;
+      try {
+        await authService.touchSession();
+        lastServerSyncAt = Date.now();
+      } catch (sessionError) {
+        if (sessionError?.status === 401) {
+          window.dispatchEvent(new Event("auth:session-expired"));
+        } else {
+          console.error("Session activity sync failed:", sessionError?.message || sessionError);
+        }
+      } finally {
+        serverSyncPending = false;
+      }
+    };
+
+    const expireSession = () => {
+      if (expired) return;
+      expired = true;
+      window.clearTimeout(timeoutId);
+      authService.logout().catch((logoutError) => {
+        console.error("Expired session revocation failed:", logoutError?.message || logoutError);
+      });
+      clearAuthSession();
+      setUser(null);
+      setIsAuthenticated(false);
+      setLoading(false);
+      setSessionExpired(true);
+    };
+
+    const scheduleExpiry = () => {
+      window.clearTimeout(timeoutId);
+      readSharedActivity();
+      const remaining = lastActivityAt + SESSION_IDLE_TIMEOUT_MS - Date.now();
+      if (remaining <= 0) {
+        expireSession();
+        return;
+      }
+      timeoutId = window.setTimeout(scheduleExpiry, remaining);
+    };
+
+    const recordActivity = () => {
+      if (document.visibilityState === "hidden" || expired) return;
+      lastActivityAt = Date.now();
+      localStorage.setItem(SESSION_ACTIVITY_STORAGE_KEY, String(lastActivityAt));
+      scheduleExpiry();
+      void touchServer();
+    };
+
+    const handleStorage = (event) => {
+      if (event.key !== SESSION_ACTIVITY_STORAGE_KEY || !event.newValue) return;
+      const sharedActivity = Number(event.newValue);
+      if (Number.isFinite(sharedActivity) && sharedActivity > lastActivityAt) {
+        lastActivityAt = sharedActivity;
+        scheduleExpiry();
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState !== "visible") return;
+      scheduleExpiry();
+      if (!expired) recordActivity();
+    };
+
+    const activityEvents = ["pointerdown", "keydown", "mousemove", "scroll", "touchstart", "wheel"];
+    activityEvents.forEach((eventName) => {
+      window.addEventListener(eventName, recordActivity, { passive: true });
+    });
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("storage", handleStorage);
+
+    recordActivity();
+
+    return () => {
+      expired = true;
+      window.clearTimeout(timeoutId);
+      activityEvents.forEach((eventName) => {
+        window.removeEventListener(eventName, recordActivity);
+      });
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("storage", handleStorage);
+    };
+  }, [isAuthenticated]);
 
   // Login
   const login = useCallback(async (credentials) => {
@@ -93,6 +236,7 @@ export function AuthProvider({ children }) {
 
       setUser(result.user);
       setIsAuthenticated(true);
+      setSessionExpired(false);
 
       return result;
     } catch (err) {
@@ -124,6 +268,7 @@ export function AuthProvider({ children }) {
 
       setUser(result.user);
       setIsAuthenticated(true);
+      setSessionExpired(false);
 
       return result;
     } catch (err) {
@@ -170,12 +315,18 @@ export function AuthProvider({ children }) {
 
     try {
       await authService.logout();
+      return true;
     } catch (err) {
-      setError(err?.message || "Server logout could not be confirmed.");
+      setError(
+        err?.message ||
+          "The server could not confirm logout. Your local session was cleared."
+      );
+      return false;
     } finally {
       clearAuthSession();
       setUser(null);
       setIsAuthenticated(false);
+      setSessionExpired(false);
       setLoading(false);
     }
   }, []);
@@ -188,6 +339,7 @@ export function AuthProvider({ children }) {
       isAuthenticated,
       loading,
       error,
+      sessionExpired,
       setError,
       login,
       register,
@@ -200,6 +352,7 @@ export function AuthProvider({ children }) {
       isAuthenticated,
       loading,
       error,
+      sessionExpired,
       login,
       register,
       logout,

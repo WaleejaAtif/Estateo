@@ -71,21 +71,20 @@ import PendingProperties from "../pages/admin/PendingProperties";
 import ManageInquiries from "../pages/admin/ManageInquiries";
 import ManageReviews from "../pages/admin/ManageReviews";
 import ManageDeals from "../pages/admin/ManageDeals";
+import HistoricalDeals from "../pages/admin/HistoricalDeals";
 import ManageAdmins from "../pages/admin/ManageAdmins";
 import AgentAnalytics from "../pages/admin/AgentAnalytics";
 import ManageAgentReviews from "../pages/admin/ManageAgentReviews";
 import AdminProfile from "../pages/admin/AdminProfile";
 import AdminContactMessages from "../pages/admin/AdminContactMessages";
 import ManagePayments from "../pages/admin/ManagePayments";
-import ManagePaymentPlans from "../pages/admin/ManagePaymentPlans";
 import ImportProperties from "../pages/admin/ImportProperties";
 import MyPayments from "../pages/buyer/MyPayments";
 import AgentPayments from "../pages/agent/AgentPayments";
-import BuyerPaymentAgreements from "../pages/buyer/PaymentAgreements";
-import SellerPaymentAgreements from "../pages/seller/SellerPaymentAgreements";
 import SellerPayments from "../pages/seller/SellerPayments";
-import AgentPaymentAgreements from "../pages/agent/AgentPaymentAgreements";
-import AdminPaymentAgreements from "../pages/admin/AdminPaymentAgreements";
+import ManageBlogs from "../pages/admin/ManageBlogs";
+import ManageServices from "../pages/admin/ManageServices";
+import PaymentManagement from "../pages/payments/PaymentManagement";
 
 export default function AppRoutes() {
   return (
@@ -122,7 +121,11 @@ export default function AppRoutes() {
             <Route path="visits" element={<MyVisits />} />
             <Route path="deals" element={<DealPipeline />} />
             <Route path="payments" element={<MyPayments />} />
-            <Route path="payment-agreements" element={<BuyerPaymentAgreements />} />
+            <Route path="payment-management" element={<PaymentManagement />} />
+            <Route
+              path="payment-agreements"
+              element={<Navigate to="/buyer/payment-management?section=agreements" replace />}
+            />
             <Route path="reviews" element={<MyReviews />} />
             <Route path="messages" element={<Messages />} />
             <Route path="profile" element={<BuyerProfile />} />
@@ -153,7 +156,11 @@ export default function AppRoutes() {
             <Route element={<RoleRoute allowedRoles={["seller"]} />}>
               <Route path="payments" element={<SellerPayments />} />
             </Route>
-            <Route path="payment-agreements" element={<SellerPaymentAgreements />} />
+            <Route path="payment-management" element={<PaymentManagement />} />
+            <Route
+              path="payment-agreements"
+              element={<Navigate to="/seller/payment-management?section=agreements" replace />}
+            />
             <Route path="messages" element={<Messages />} />
             <Route path="profile" element={<SellerProfile />} />
             <Route
@@ -179,7 +186,11 @@ export default function AppRoutes() {
             <Route path="visits" element={<AgentVisits />} />
             <Route path="deals" element={<AgentDeals />} />
             <Route path="payments" element={<AgentPayments />} />
-            <Route path="payment-agreements" element={<AgentPaymentAgreements />} />
+            <Route path="payment-management" element={<PaymentManagement />} />
+            <Route
+              path="payment-agreements"
+              element={<Navigate to="/agent/payment-management?section=agreements" replace />}
+            />
             <Route path="messages" element={<AgentMessages />} />
             <Route path="performance" element={<AgentPerformance />} />
             <Route path="profile" element={<AgentProfile />} />
@@ -201,6 +212,8 @@ export default function AppRoutes() {
               <Route path="properties/new" element={<AdminAddProperty />} />
               <Route path="properties/:id/edit" element={<AdminEditProperty />} />
               <Route path="admins" element={<ManageAdmins />} />
+              <Route path="blogs" element={<ManageBlogs />} />
+              <Route path="services" element={<ManageServices />} />
             </Route>
             <Route path="pending-properties" element={<PendingProperties />} />
             <Route path="inquiries" element={<ManageInquiries />} />
@@ -209,10 +222,18 @@ export default function AppRoutes() {
               element={<AdminContactMessages />}
             />
             <Route path="reviews" element={<ManageReviews />} />
-            <Route path="deals" element={<ManageDeals />} />
+            <Route path="deals" element={<HistoricalDeals />} />
+            <Route path="deal-approvals" element={<ManageDeals />} />
             <Route path="payments" element={<ManagePayments />} />
-            <Route path="payment-plans" element={<ManagePaymentPlans />} />
-            <Route path="payment-agreements" element={<AdminPaymentAgreements />} />
+            <Route path="payment-management" element={<PaymentManagement />} />
+            <Route
+              path="payment-plans"
+              element={<Navigate to="/admin/payment-management?section=plans" replace />}
+            />
+            <Route
+              path="payment-agreements"
+              element={<Navigate to="/admin/payment-management?section=agreements" replace />}
+            />
             <Route path="import-properties" element={<ImportProperties />} />
             <Route path="agent-reviews" element={<ManageAgentReviews />} />
             <Route path="reports" element={<AgentAnalytics />} />

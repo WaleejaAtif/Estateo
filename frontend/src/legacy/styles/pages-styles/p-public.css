@@ -1186,7 +1186,7 @@
   color: #ffffff;
 }
 
-/* Results Bar */
+/* Results Bar (Olive Green) */
 .tn-properties-page .tn-results-meta,
 .tn-properties-main-section .tn-results-bar,
 .tn-properties-main-section .tn-results-header {
@@ -1196,20 +1196,21 @@
   flex-wrap: wrap;
   margin-bottom: 18px;
   font-size: 0.9rem;
-  color: #e8e0d5;
+  color: #6b7a3d;
 }
 
 .tn-properties-page .tn-results-meta *,
 .tn-properties-main-section .tn-results-bar *,
 .tn-properties-main-section .tn-results-header * {
-  color: inherit;
+  color: #6b7a3d;
 }
 
 .tn-properties-page .tn-results-meta strong,
 .tn-properties-main-section .tn-results-bar strong,
 .tn-properties-main-section .tn-results-header strong,
 .tn-results-saved strong {
-  color: #e2be84;
+  color: #55642d;
+  font-weight: 700;
 }
 
 .tn-properties-main-section select,
@@ -1241,16 +1242,34 @@
 }
 
 /* Glass Property Grid & Cards */
+.tn-properties-results {
+  width: 100%;
+  min-width: 0;
+}
+
 .tn-properties-results .tn-property-grid,
 .tn-properties-results [class*="grid"] {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 22px;
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
 }
 
 .tn-properties-results.is-three-col .tn-property-grid,
 .tn-properties-results.is-three-col [class*="grid"] {
   grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.tn-properties-results article,
+.tn-properties-results .tn-property-card,
+.tn-properties-results .tn-property-grid > *,
+.tn-properties-results [class*="grid"] > * {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  justify-self: stretch;
 }
 
 .tn-properties-results article,

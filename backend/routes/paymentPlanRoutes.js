@@ -2,13 +2,11 @@ const express = require("express");
 const router = express.Router();
 
 const {
-    createPlan,
     listPlans,
     getPlan,
     updateInstallmentStatus,
     updatePayout,
-    getReportSummary,
-    exportPlansCsv
+    getReportSummary
 } = require("../controllers/paymentPlanController");
 const { protect, authorize } = require("../middleware/authMiddleware");
 const { adminOnly } = require("../middleware/roleMiddleware");
@@ -27,25 +25,13 @@ router.get(
     getReportSummary
 );
 router.get(
-    "/export",
-    protect,
-    adminOnly,
-    exportPlansCsv
-);
-router.get(
     "/:id",
     protect,
     authorize("admin", "super_admin", "agent", "buyer", "seller"),
     getPlan
 );
 
-// Write access: admin / super_admin only.
-router.post(
-    "/",
-    protect,
-    adminOnly,
-    createPlan
-);
+// Plan creation happens only after the buyer and seller mutually approve an agreement.
 router.patch(
     "/:id/installments/:installmentId/status",
     protect,

@@ -1,79 +1,64 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import Button from "../../components/common/Button";
+import contentService from "../../services/contentService";
 
 const BLOG_HERO_IMAGE =
   "https://images.unsplash.com/photo-1600585154526-990dced4db0d?auto=format&fit=crop&w=1800&q=85";
 
-const ARTICLES = [
-  {
-    id: "art-1",
-    featured: true,
-    category: "Islamabad Market",
-    date: "December 2026",
-    readTime: "4 min read",
-    image:
-      "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1200&q=80",
-    title: "Evaluating Villas & Penthouses Across Prime Islamabad Sectors",
-    excerpt:
-      "Key factors buyers and investors weigh when comparing sector access, build quality, privacy, and long-term appreciation.",
-    takeaways: [
-      "Street width, cul-de-sac privacy & sector security",
-      "Parking capacity & dedicated staff quarters",
-      "Proximity to E-11/3, Margalla corridors & retail",
-    ],
-    body: "When evaluating villas or penthouses in Islamabad, buyers increasingly look beyond square footage to check street privacy, parking capacity, maintenance standards, and proximity to commercial hubs such as E-11 and central sectors.",
-  },
-  {
-    id: "art-2",
-    featured: false,
-    category: "Project Marketing",
-    date: "November 2026",
-    readTime: "5 min read",
-    image:
-      "https://images.unsplash.com/photo-1560518883-ce09059eeffa?auto=format&fit=crop&w=1200&q=80",
-    title: "How Structured Launch Campaigns Build Early Buyer Trust",
-    excerpt:
-      "Why clear positioning, transparent property details, and responsive inquiry handling outperform generic listing blasts.",
-    takeaways: [
-      "Verified specs & clear payment/launch narratives",
-      "Editorial visuals tailored to investor segments",
-      "Fast inquiry routing & private preview scheduling",
-    ],
-    body: "A strong real estate launch aligns visual storytelling with verified specifications and direct follow-up. Prospects respond best when key details—location, layout, and viewing options—are clear from the first touchpoint.",
-  },
-  {
-    id: "art-3",
-    featured: false,
-    category: "Commercial Spaces",
-    date: "October 2026",
-    readTime: "4 min read",
-    image:
-      "https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1200&q=80",
-    title: "What Businesses Look For in Modern Commercial Suites",
-    excerpt:
-      "Accessibility, client parking, power backup, and layout flexibility remain top priorities for offices and retail spaces.",
-    takeaways: [
-      "Client drop-off, lift capacity & basement parking",
-      "Uninterrupted power backup & acoustic glazing",
-      "Flexible floor plates for scaling teams",
-    ],
-    body: "Commercial tenants and investors focus on practical day-to-day usability: easy client access, lift and parking convenience, natural light, and adaptable floor plans that support growing teams.",
-  },
-];
-
-const CATEGORIES = [
-  "All",
-  "Islamabad Market",
-  "Project Marketing",
-  "Commercial Spaces",
-];
-
 export default function Blog() {
+  const [articles, setArticles] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
   const [activeArticle, setActiveArticle] = useState(null);
   const [savedIds, setSavedIds] = useState([]);
+
+  useEffect(() => {
+    let active = true;
+    contentService
+      .getPublishedBlogs()
+      .then((response) => {
+        if (!response?.success || !Array.isArray(response.blogs)) {
+          throw new Error(response?.message || "Unable to load journal articles.");
+        }
+        if (active) {
+          setArticles(
+            response.blogs.map((blog) => ({
+              ...blog,
+              id: blog._id || blog.slug,
+              image: blog.coverImage || BLOG_HERO_IMAGE,
+              excerpt: blog.description,
+              body: blog.content,
+              date: blog.publishedAt
+                ? new Date(blog.publishedAt).toLocaleDateString("en-US", {
+                    month: "long",
+                    year: "numeric",
+                  })
+                : "",
+              takeaways: Array.isArray(blog.takeaways) ? blog.takeaways : [],
+            }))
+          );
+          setLoadError("");
+        }
+      })
+      .catch((error) => {
+        if (active) {
+          setLoadError(
+            error?.data?.message ||
+              error?.message ||
+              "Unable to load journal articles."
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const toggleSave = (id) => {
     setSavedIds((previous) =>
@@ -85,17 +70,22 @@ export default function Blog() {
 
   const visibleArticles = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
-    return ARTICLES.filter((article) => {
+    return articles.filter((article) => {
       const matchesCategory =
         selectedCategory === "All" || article.category === selectedCategory;
       const matchesSearch =
         !query ||
         article.title.toLowerCase().includes(query) ||
         article.excerpt.toLowerCase().includes(query) ||
-        article.category.toLowerCase().includes(query);
+        article.category.toLowerCase().includes(query) ||
+        (article.tags || []).some((tag) => tag.toLowerCase().includes(query));
       return matchesCategory && matchesSearch;
     });
-  }, [selectedCategory, searchQuery]);
+  }, [articles, selectedCategory, searchQuery]);
+  const categories = useMemo(
+    () => ["All", ...new Set(articles.map((article) => article.category).filter(Boolean))],
+    [articles]
+  );
 
   const openArticle = (article) => {
     setActiveArticle(article);
@@ -134,7 +124,7 @@ export default function Blog() {
 
           <div className="tn-blog-hero-glass tn-blog-anim-up tn-blog-delay-2">
             <span className="tn-blog-glass-tag">Editorial Brief</span>
-            <strong>{ARTICLES.length} Curated Dispatches</strong>
+            <strong>{articles.length} Curated Dispatches</strong>
             <p>
               Sector intelligence, launch playbooks, and commercial suite
               benchmarks.
@@ -142,7 +132,7 @@ export default function Blog() {
             <div className="tn-blog-glass-meta">
               <span>Saved: {savedIds.length}</span>
               <span aria-hidden="true">·</span>
-              <span>Updated Dec 2026</span>
+              <span>Updated {new Date().toLocaleDateString("en-US", { month: "short", year: "numeric" })}</span>
             </div>
           </div>
         </div>
@@ -156,7 +146,7 @@ export default function Blog() {
               role="group"
               aria-label="Filter journal categories"
             >
-              {CATEGORIES.map((category) => (
+              {categories.map((category) => (
                 <button
                   key={category}
                   type="button"
@@ -207,7 +197,8 @@ export default function Blog() {
                   <div className="tn-article-reader-top">
                     <span className="tn-service-tag">
                       {activeArticle.category} · {activeArticle.date} ·{" "}
-                      {activeArticle.readTime}
+                      {activeArticle.readTime || "Journal"}
+                      {activeArticle.author ? ` · ${activeArticle.author}` : ""}
                     </span>
                     <button
                       type="button"
@@ -219,6 +210,11 @@ export default function Blog() {
                   </div>
                   <h2>{activeArticle.title}</h2>
                   <p>{activeArticle.body}</p>
+                  {activeArticle.tags?.length > 0 && (
+                    <p className="tn-article-tags">
+                      {activeArticle.tags.map((tag) => `#${tag}`).join(" · ")}
+                    </p>
+                  )}
 
                   <ul className="tn-article-takeaways">
                     {activeArticle.takeaways.map((point) => (
@@ -246,7 +242,11 @@ export default function Blog() {
             </article>
           )}
 
-          {visibleArticles.length > 0 ? (
+          {loading ? (
+            <div className="tn-blog-empty" role="status">Loading journal articles...</div>
+          ) : loadError ? (
+            <div className="tn-blog-empty" role="alert">{loadError}</div>
+          ) : visibleArticles.length > 0 ? (
             <div className="tn-blog-grid">
               {visibleArticles.map((article) => {
                 const isSaved = savedIds.includes(article.id);

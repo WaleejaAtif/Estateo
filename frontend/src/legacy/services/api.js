@@ -20,6 +20,8 @@ export const API_BASE_URL = (
 
 const TOKEN_KEY = "tn_auth_token";
 const USER_KEY = "tn_auth_user";
+export const AUTH_USER_STORAGE_KEY = USER_KEY;
+export const SESSION_ACTIVITY_STORAGE_KEY = "tn_auth_last_activity";
 
 export function getAuthToken() {
   return localStorage.getItem(TOKEN_KEY) || "";
@@ -143,7 +145,7 @@ export async function apiRequest(endpoint, options = {}) {
   if (!response.ok) {
     if (response.status === 401 && !skipAuth) {
       clearAuthSession();
-      if (typeof window !== "undefined") {
+      if (endpoint !== "/auth/me" && typeof window !== "undefined") {
         window.dispatchEvent(new Event("auth:session-expired"));
       }
     }

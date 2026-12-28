@@ -56,7 +56,7 @@ export default function ManageDeals() {
     setLoading(true);
     setError("");
     try {
-      const response = await adminService.getAdminDeals({
+      const response = await adminService.getAdminDealApprovals({
         page,
         limit: PAGE_SIZE,
         status: statusFilter === "all" ? undefined : statusFilter,

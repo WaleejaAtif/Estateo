@@ -49,7 +49,7 @@ export const proposalSummary = (p) => {
   if (p.type === "full_payment") {
     return `Full Payment — ${formatAmount(p.totalAmount)}`;
   }
-  return `Installments — ${formatAmount(p.totalAmount)} (down ${formatAmount(p.downPayment)}, ${p.installmentCount} × ${formatAmount(p.installmentAmount)}, ${p.frequency})`;
+  return `Installments — ${formatAmount(p.totalAmount)} (down ${formatAmount(p.downPayment)}, ${p.installmentCount} × ${formatAmount(p.installmentAmount)}, ${p.frequency}; final installment may be adjusted by up to PKR 0.01 for rounding)`;
 };
 
 const TYPE_OPTIONS = [

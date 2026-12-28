@@ -1,5 +1,14 @@
 import { useState, useEffect } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
+import { useAuth } from "../../hooks/useAuth";
+
+const DASHBOARD_BY_ROLE = {
+  admin: "/admin/dashboard",
+  super_admin: "/admin/dashboard",
+  seller: "/seller/dashboard",
+  buyer: "/buyer/dashboard",
+  agent: "/agent/dashboard",
+};
 
 const NAV_LINKS = [
   { label: "Home", to: "/" },
@@ -16,9 +25,10 @@ export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const { isAuthenticated, loading: authLoading, user } = useAuth();
 
   const isContactPage = pathname === "/contact";
-  const isAuthenticated = Boolean(localStorage.getItem("tn_token"));
+  const dashboardPath = DASHBOARD_BY_ROLE[user?.role];
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 24);
@@ -64,12 +74,16 @@ export default function Navbar() {
 
         {/* Right Actions */}
         <div className="tn-nav-actions">
-          <Link
-            to={isAuthenticated ? "/buyer/dashboard" : "/login"}
-            className="tn-nav-auth"
-          >
-            {isAuthenticated ? "Dashboard" : "Sign In"}
-          </Link>
+          {!authLoading &&
+            (isAuthenticated && dashboardPath ? (
+              <Link to={dashboardPath} className="tn-nav-auth">
+                Back to Dashboard
+              </Link>
+            ) : !isAuthenticated ? (
+              <Link to="/login" className="tn-nav-auth">
+                Sign In
+              </Link>
+            ) : null)}
 
           <button
             type="button"
@@ -111,13 +125,24 @@ export default function Navbar() {
             </NavLink>
           ))}
           <div className="tn-mobile-actions">
-            <Link
-              to={isAuthenticated ? "/buyer/dashboard" : "/login"}
-              className="tn-mobile-auth"
-              onClick={closeMenu}
-            >
-              {isAuthenticated ? "Dashboard" : "Sign In"}
-            </Link>
+            {!authLoading &&
+              (isAuthenticated && dashboardPath ? (
+                <Link
+                  to={dashboardPath}
+                  className="tn-mobile-auth"
+                  onClick={closeMenu}
+                >
+                  Back to Dashboard
+                </Link>
+              ) : !isAuthenticated ? (
+                <Link
+                  to="/login"
+                  className="tn-mobile-auth"
+                  onClick={closeMenu}
+                >
+                  Sign In
+                </Link>
+              ) : null)}
             <button
               type="button"
               className="tn-btn-gold full-width"

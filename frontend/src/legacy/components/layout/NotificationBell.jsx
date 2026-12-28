@@ -75,7 +75,7 @@ const resolveNotificationTarget = (notification, role) => {
 
   if (isDeal) {
     if (role === "agent") return "/agent/deals";
-    if (["admin", "super_admin"].includes(role)) return "/admin/deals";
+    if (["admin", "super_admin"].includes(role)) return "/admin/deal-approvals";
     if (role === "seller") return "/seller/deals";
     return "/buyer/deals";
   }
