@@ -32,7 +32,7 @@ const protect = async (req, res, next) => {
     try {
         decoded = jwt.verify(token, process.env.JWT_SECRET);
     } catch {
-        res.clearCookie("token", getClearAuthCookieOptions());
+        res.clearCookie("token", getClearAuthCookieOptions(req));
         return res.status(401).json({
             success: false,
             message: "Your session has expired or is invalid. Please sign in again."
@@ -40,7 +40,7 @@ const protect = async (req, res, next) => {
     }
 
     if (!decoded.id || !decoded.sid) {
-        res.clearCookie("token", getClearAuthCookieOptions());
+        res.clearCookie("token", getClearAuthCookieOptions(req));
         return res.status(401).json({
             success: false,
             message: "Invalid authentication token."
@@ -58,7 +58,7 @@ const protect = async (req, res, next) => {
     ]);
 
     if (!session || !user || user.accountStatus !== "active") {
-        res.clearCookie("token", getClearAuthCookieOptions());
+        res.clearCookie("token", getClearAuthCookieOptions(req));
         return res.status(401).json({
             success: false,
             message: "Your session has expired or your account is unavailable."

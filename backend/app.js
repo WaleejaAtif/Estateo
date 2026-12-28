@@ -45,26 +45,47 @@ const vercelPreviewOrigin =
     /^https:\/\/estateo-fronend-[a-z0-9-]+\.vercel\.app$/i;
 const localhostOrigin = /^http:\/\/localhost:\d+$/;
 
-const corsOptions = {
-    origin: function (origin, callback) {
-        if (
-            !origin ||
-            allowedOrigins.has(origin) ||
-            vercelPreviewOrigin.test(origin) ||
-            localhostOrigin.test(origin)
-        ) {
-            return callback(null, true);
-        }
-
-        return callback(new Error("Origin not allowed by CORS"));
-    },
+const baseCorsOptions = {
     credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
     optionsSuccessStatus: 204
 };
 
-app.use(cors(corsOptions));
+const isSameOrigin = (origin, req) => {
+    const host = req.headers.host;
+    if (!origin || !host) return false;
+
+    try {
+        return new URL(origin).host === host;
+    } catch {
+        return false;
+    }
+};
+
+const isOriginAllowed = (origin, req) => {
+    if (!origin) return true;
+    if (isSameOrigin(origin, req)) return true;
+
+    return (
+        allowedOrigins.has(origin) ||
+        vercelPreviewOrigin.test(origin) ||
+        localhostOrigin.test(origin)
+    );
+};
+
+app.use((req, res, next) => {
+    cors({
+        ...baseCorsOptions,
+        origin: (origin, callback) => {
+            if (isOriginAllowed(origin, req)) {
+                return callback(null, origin || true);
+            }
+
+            return callback(new Error("Origin not allowed by CORS"));
+        }
+    })(req, res, next);
+});
 
 // Handle JSON and cookies
 app.use(express.json({ limit: "10mb" }));

@@ -136,7 +136,7 @@ const registerUser = async (req, res) => {
             role: userRole
         });
 
-        await issueAuthSession(user, res);
+        await issueAuthSession(user, res, req);
 
         return res.status(201).json({
             success: true,
@@ -231,7 +231,7 @@ const loginUser = async (req, res) => {
             ...requestMeta
         });
 
-        await issueAuthSession(user, res);
+        await issueAuthSession(user, res, req);
 
         return res.status(200).json({
             success: true,
@@ -319,7 +319,7 @@ const logoutUser = async (req, res) => {
         console.error("Session invalidation failed during logout:", error.message);
     }
 
-    res.clearCookie("token", getClearAuthCookieOptions());
+    res.clearCookie("token", getClearAuthCookieOptions(req));
 
     if (invalidationError) {
         return res.status(503).json({
@@ -354,7 +354,7 @@ const refreshAuthSession = async (req, res) => {
         );
 
         if (!session) {
-            res.clearCookie("token", getClearAuthCookieOptions());
+            res.clearCookie("token", getClearAuthCookieOptions(req));
             return res.status(401).json({
                 success: false,
                 message: "Your session has expired. Please sign in again."
@@ -364,7 +364,7 @@ const refreshAuthSession = async (req, res) => {
         res.cookie(
             "token",
             generateToken(req.user._id, session._id),
-            getAuthCookieOptions()
+            getAuthCookieOptions(req)
         );
         return res.json({
             success: true,

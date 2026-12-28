@@ -383,7 +383,7 @@ const activateInvitation = async (req, res) => {
             details: `Admin account activated for ${user.name}.`
         });
 
-        await issueAuthSession(user, res);
+        await issueAuthSession(user, res, req);
 
         return res.status(201).json({
             success: true,

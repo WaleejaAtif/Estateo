@@ -4,10 +4,18 @@ const jwt = require("jsonwebtoken");
 const AuthSession = require("../models/AuthSession");
 const User = require("../models/User");
 const adminActivityController = require("../controllers/adminActivityController");
-const { SESSION_IDLE_TIMEOUT_MS } = require("../utils/sessionConfig");
+const {
+    SESSION_IDLE_TIMEOUT_MS,
+    getAuthCookieOptions,
+    getClearAuthCookieOptions
+} = require("../utils/sessionConfig");
 
 const original = {
     jwtSecret: process.env.JWT_SECRET,
+    nodeEnv: process.env.NODE_ENV,
+    frontendUrl: process.env.FRONTEND_URL,
+    clientUrl: process.env.CLIENT_URL,
+    vercelEnv: process.env.VERCEL_ENV,
     sessionFindOne: AuthSession.findOne,
     sessionFindOneAndUpdate: AuthSession.findOneAndUpdate,
     userFindById: User.findById,
@@ -42,8 +50,20 @@ const makeResponse = () => ({
     }
 });
 
+const restoreEnv = (key, value) => {
+    if (value === undefined) {
+        delete process.env[key];
+    } else {
+        process.env[key] = value;
+    }
+};
+
 afterEach(() => {
     process.env.JWT_SECRET = original.jwtSecret;
+    restoreEnv("NODE_ENV", original.nodeEnv);
+    restoreEnv("FRONTEND_URL", original.frontendUrl);
+    restoreEnv("CLIENT_URL", original.clientUrl);
+    restoreEnv("VERCEL_ENV", original.vercelEnv);
     AuthSession.findOne = original.sessionFindOne;
     AuthSession.findOneAndUpdate = original.sessionFindOneAndUpdate;
     User.findById = original.userFindById;
@@ -202,4 +222,78 @@ test("logout reports failure instead of claiming invalidation when Mongo update 
     assert.equal(response.statusCode, 503);
     assert.equal(response.body.success, false);
     assert.equal(response.clearedCookies[0].name, "token");
+});
+
+test("auth cookies stay Lax for local HTTP development", () => {
+    delete process.env.NODE_ENV;
+    delete process.env.VERCEL_ENV;
+    delete process.env.FRONTEND_URL;
+    delete process.env.CLIENT_URL;
+
+    const options = getAuthCookieOptions({
+        headers: {
+            origin: "http://localhost:5173",
+            host: "localhost:5000"
+        }
+    });
+
+    assert.equal(options.httpOnly, true);
+    assert.equal(options.secure, false);
+    assert.equal(options.sameSite, "lax");
+    assert.equal(options.maxAge, SESSION_IDLE_TIMEOUT_MS);
+});
+
+test("auth cookies use SameSite=None Secure for deployed cross-site requests", () => {
+    delete process.env.NODE_ENV;
+    delete process.env.VERCEL_ENV;
+    delete process.env.FRONTEND_URL;
+    delete process.env.CLIENT_URL;
+
+    const req = {
+        headers: {
+            origin: "https://estateo-fronend.vercel.app",
+            host: "estateo-backend.vercel.app",
+            "x-forwarded-proto": "https"
+        }
+    };
+
+    const options = getAuthCookieOptions(req);
+    const clearOptions = getClearAuthCookieOptions(req);
+
+    assert.equal(options.httpOnly, true);
+    assert.equal(options.secure, true);
+    assert.equal(options.sameSite, "none");
+    assert.equal(clearOptions.secure, true);
+    assert.equal(clearOptions.sameSite, "none");
+    assert.equal(clearOptions.maxAge, undefined);
+});
+
+test("an HTTPS FRONTEND_URL selects cross-site cookies without an Origin header", () => {
+    delete process.env.NODE_ENV;
+    delete process.env.VERCEL_ENV;
+    delete process.env.CLIENT_URL;
+    process.env.FRONTEND_URL = "https://estateo-fronend.vercel.app";
+
+    const options = getAuthCookieOptions({ headers: {} });
+
+    assert.equal(options.secure, true);
+    assert.equal(options.sameSite, "none");
+});
+
+test("same-origin HTTPS requests use Secure Lax cookies", () => {
+    delete process.env.NODE_ENV;
+    delete process.env.VERCEL_ENV;
+    delete process.env.CLIENT_URL;
+    process.env.FRONTEND_URL = "https://estateo.vercel.app";
+
+    const options = getAuthCookieOptions({
+        headers: {
+            origin: "https://estateo.vercel.app",
+            host: "estateo.vercel.app",
+            "x-forwarded-proto": "https"
+        }
+    });
+
+    assert.equal(options.secure, true);
+    assert.equal(options.sameSite, "lax");
 });

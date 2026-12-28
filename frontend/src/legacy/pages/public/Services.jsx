@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import Button from "../../components/common/Button";
-import contentService from "../../services/contentService";
+import api from "../../services/api";
 
 const HERO_IMAGE_URL =
   "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1600&q=80";
@@ -31,8 +31,8 @@ export default function Services() {
 
   useEffect(() => {
     let active = true;
-    contentService
-      .getActiveServices()
+    api
+      .get("/content/services")
       .then((response) => {
         if (!response?.success || !Array.isArray(response.services)) {
           throw new Error(response?.message || "Unable to load services.");

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import Button from "../../components/common/Button";
-import contentService from "../../services/contentService";
+import api from "../../services/api";
 
 const BLOG_HERO_IMAGE =
   "https://images.unsplash.com/photo-1600585154526-990dced4db0d?auto=format&fit=crop&w=1800&q=85";
@@ -17,8 +17,8 @@ export default function Blog() {
 
   useEffect(() => {
     let active = true;
-    contentService
-      .getPublishedBlogs()
+    api
+      .get("/content/blogs")
       .then((response) => {
         if (!response?.success || !Array.isArray(response.blogs)) {
           throw new Error(response?.message || "Unable to load journal articles.");
