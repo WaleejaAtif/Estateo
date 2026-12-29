@@ -2,8 +2,12 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 const LOCATIONS = [
-  "Islamabad (E-11 / F-7)",
-  "Islamabad (DHA / Gulberg)",
+  "Islamabad",
+  "E-11",
+  "F-7",
+  "F-6",
+  "DHA Phase 2",
+  "Gulberg Greens",
   "Rawalpindi",
   "Lahore",
   "Karachi",
@@ -11,10 +15,12 @@ const LOCATIONS = [
 
 const PROPERTY_TYPES = [
   { value: "", label: "Property Type" },
-  { value: "villa", label: "Luxury Villa" },
-  { value: "apartment", label: "Penthouse & Apartment" },
+  { value: "house", label: "House" },
+  { value: "villa", label: "Villa" },
+  { value: "apartment", label: "Penthouse & Flat" },
   { value: "commercial", label: "Commercial" },
   { value: "plot", label: "Plot" },
+  { value: "farmhouse", label: "Farmhouse" },
 ];
 
 const BUDGET_RANGES = [
