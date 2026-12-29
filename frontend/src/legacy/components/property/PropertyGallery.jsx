@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import ImageWithSkeleton from "../common/ImageWithSkeleton";
 
 export default function PropertyGallery({ images = [], title = "Property" }) {
   const normalizedImages = (Array.isArray(images) ? images : [])
@@ -27,13 +28,12 @@ export default function PropertyGallery({ images = [], title = "Property" }) {
   return (
     <div className="tn-gallery">
       <div className="tn-gallery-stage">
-        <img
+        <ImageWithSkeleton
+          key={galleryList[activeIndex]}
           src={galleryList[activeIndex]}
           alt={`${title} - View ${activeIndex + 1}`}
           className="tn-gallery-main-img"
-          onError={(e) => {
-            e.currentTarget.src = "/images/placeholders/property-placeholder.jpg";
-          }}
+          wrapperClassName="tn-img-skeleton--fill"
         />
 
         {galleryList.length > 1 && (
@@ -72,12 +72,10 @@ export default function PropertyGallery({ images = [], title = "Property" }) {
               className={`tn-gallery-thumb ${idx === activeIndex ? "active" : ""}`}
               onClick={() => setActiveIndex(idx)}
             >
-              <img
+              <ImageWithSkeleton
                 src={src}
                 alt={`${title} thumbnail ${idx + 1}`}
-                onError={(e) => {
-                  e.currentTarget.src = "/images/placeholders/property-placeholder.jpg";
-                }}
+                loading="lazy"
               />
             </button>
           ))}

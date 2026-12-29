@@ -7,6 +7,7 @@ import StatusBadge from "../../components/dashboard/StatusBadge";
 import Button from "../../components/common/Button";
 import Modal from "../../components/common/Modal";
 import PropertyGrid from "../../components/property/PropertyGrid";
+import { GridSkeleton } from "../../components/common/Skeleton";
 import dashboardService from "../../services/dashboardService";
 import inquiryService from "../../services/inquiryService";
 import buyerService from "../../services/buyerService";
@@ -580,19 +581,19 @@ export default function BuyerDashboard() {
       )}
 
       <div className="tn-stats-grid">
-        <StatsCard
+        <StatsCard loading={loading}
           title="Saved Properties"
           value={loading ? "—" : buyerStats.favorites ?? 0}
           icon="♥"
           subtitle="Your saved approved listings"
         />
-        <StatsCard
+        <StatsCard loading={loading}
           title="Active Inquiries"
           value={loading ? "—" : buyerStats.inquiries?.total ?? 0}
           icon="✉"
           subtitle={`${loading ? "—" : buyerStats.inquiries?.new ?? 0} awaiting a response`}
         />
-        <StatsCard
+        <StatsCard loading={loading}
           title="Submitted Reviews"
           value={loading ? "—" : buyerStats.reviews ?? 0}
           icon="✦"
@@ -633,7 +634,9 @@ export default function BuyerDashboard() {
             {renderAgentSection("rent", "Rental Agent")}
           </div>
         )}
-        {agentsLoading && !buyerAgents && <p>Loading assigned agents…</p>}
+        {agentsLoading && !buyerAgents && (
+          <GridSkeleton className="tn-buyer-agent-grid" count={2} />
+        )}
       </div>
 
       <div className="tn-buyer-panel">

@@ -160,9 +160,7 @@ export default function Messages() {
               value: property._id,
               label: `${property.title} — ${property.agentName}`,
             }))}
-            placeholder={
-              loadingProps ? "Loading properties..." : "Select a property"
-            }
+            placeholder="Select a property"
             disabled={loadingProps}
           />
           {properties.length === 0 && !loadingProps && (

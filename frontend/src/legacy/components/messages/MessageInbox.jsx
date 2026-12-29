@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Button from "../common/Button";
+import { ListSkeleton } from "../common/Skeleton";
 
 const formatTime = (value) => {
   if (!value) return "";
@@ -123,7 +124,7 @@ export default function MessageInbox({
     <div className="tn-message-inbox">
       <div className="tn-message-list">
         {loading ? (
-          <p className="tn-buyer-cell-sub">Loading conversations…</p>
+          <ListSkeleton count={5} />
         ) : conversations.length === 0 ? (
           <p className="tn-buyer-cell-sub">
             {emptyTitle}. {emptyDescription}
@@ -185,7 +186,7 @@ export default function MessageInbox({
             )}
             <div className="tn-message-messages">
               {messagesLoading ? (
-                <p className="tn-buyer-cell-sub">Loading messages…</p>
+                <ListSkeleton count={4} />
               ) : messages.length === 0 ? (
                 <p className="tn-buyer-cell-sub">No messages yet.</p>
               ) : (

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import DashboardHeader from "../../components/dashboard/DashboardHeader";
 import Button from "../../components/common/Button";
+import { TableSkeleton } from "../components/common/Skeleton";
 import propertyService from "../../services/propertyService";
 
 const FILTERS = [
@@ -305,9 +306,7 @@ export default function MyProperties() {
 
       <div style={styles.tableWrap}>
         {loading ? (
-          <div style={styles.empty}>
-            Loading your properties...
-          </div>
+          <TableSkeleton columns={4} rows={5} />
         ) : visibleProperties.length === 0 ? (
           <div style={styles.empty}>
             {properties.length === 0

@@ -1,3 +1,5 @@
+import { Skeleton } from "../common/Skeleton";
+
 export default function StatsCard({
   title = "Metric",
   value = 0,
@@ -5,6 +7,7 @@ export default function StatsCard({
   changeType = "neutral", // "positive" | "negative" | "neutral"
   icon = "◈",
   subtitle = "",
+  loading = false,
 }) {
   return (
     <article className="tn-stat-card">
@@ -15,17 +18,23 @@ export default function StatsCard({
         </span>
       </div>
 
-      <div className="tn-stat-value">{value}</div>
+      <div className="tn-stat-value">
+        {loading ? <Skeleton className="tn-skeleton-stat-value" /> : value}
+      </div>
 
-      {(change || subtitle) && (
-        <div className="tn-stat-footer">
-          {change && (
-            <span className={`tn-stat-change tn-stat-change--${changeType}`}>
-              {change}
-            </span>
-          )}
-          {subtitle && <span className="tn-stat-subtitle">{subtitle}</span>}
-        </div>
+      {loading ? (
+        <Skeleton className="tn-skeleton-line tn-skeleton-line--tiny" />
+      ) : (
+        (change || subtitle) && (
+          <div className="tn-stat-footer">
+            {change && (
+              <span className={`tn-stat-change tn-stat-change--${changeType}`}>
+                {change}
+              </span>
+            )}
+            {subtitle && <span className="tn-stat-subtitle">{subtitle}</span>}
+          </div>
+        )
       )}
     </article>
   );

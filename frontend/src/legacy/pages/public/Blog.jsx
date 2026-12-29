@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import Button from "../../components/common/Button";
+import { BlogGridSkeleton } from "../../components/common/Skeleton";
+import ImageWithSkeleton from "../../components/common/ImageWithSkeleton";
 import api from "../../services/api";
 
 const BLOG_HERO_IMAGE =
@@ -243,7 +245,7 @@ export default function Blog() {
           )}
 
           {loading ? (
-            <div className="tn-blog-empty" role="status">Loading journal articles...</div>
+            <BlogGridSkeleton count={6} />
           ) : loadError ? (
             <div className="tn-blog-empty" role="alert">{loadError}</div>
           ) : visibleArticles.length > 0 ? (
@@ -258,10 +260,12 @@ export default function Blog() {
                     className={`tn-blog-card ${isReading ? "is-reading" : ""}`}
                   >
                     <div className="tn-blog-card-media">
-                      <img
+                      <ImageWithSkeleton
+                        key={article.image}
                         src={article.image}
                         alt={article.title}
                         loading="lazy"
+                        wrapperClassName="tn-img-skeleton--fill"
                       />
                       <span className="tn-blog-card-badge">
                         {article.category}

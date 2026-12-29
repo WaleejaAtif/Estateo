@@ -5,6 +5,7 @@ import StatusBadge from "../../components/dashboard/StatusBadge";
 import Pagination from "../../components/common/Pagination";
 import Button from "../../components/common/Button";
 import Modal from "../../components/common/Modal";
+import { ListSkeleton } from "../../components/common/Skeleton";
 import DealDetail from "../../components/deals/DealDetail";
 import dealService from "../../services/dealService";
 import { useAuth } from "../../hooks/useAuth";
@@ -239,7 +240,7 @@ export default function DealPipeline() {
         closeOnBackdrop
       >
         {detailLoading || !detailDeal ? (
-          <p className="tn-buyer-cell-sub">Loading deal…</p>
+          <ListSkeleton count={4} />
         ) : (
           <DealDetail
             deal={detailDeal}

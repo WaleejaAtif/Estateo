@@ -203,31 +203,31 @@ export default function SellerDashboard() {
         </div>
 
         <div className="tn-stats-grid tn-seller-stats-grid">
-          <StatsCard
+          <StatsCard loading={loading}
             title="Total Properties"
             value={statsUnavailable ? "—" : propertyStats.total ?? 0}
             icon="⌂"
             subtitle="Across all listing statuses"
           />
-          <StatsCard
+          <StatsCard loading={loading}
             title="Approved & Live"
             value={statsUnavailable ? "—" : propertyStats.approved ?? 0}
             icon="✓"
             subtitle="Visible to potential buyers"
           />
-          <StatsCard
+          <StatsCard loading={loading}
             title="Pending Review"
             value={statsUnavailable ? "—" : propertyStats.pending ?? 0}
             icon="◷"
             subtitle="Awaiting marketplace approval"
           />
-          <StatsCard
+          <StatsCard loading={loading}
             title="Saved Drafts"
             value={statsUnavailable ? "—" : propertyStats.draft ?? 0}
             icon="▤"
             subtitle="Not submitted for review"
           />
-          <StatsCard
+          <StatsCard loading={loading}
             title="New Inquiries"
             value={statsUnavailable ? "—" : inquiryStats.new ?? 0}
             icon="✉"

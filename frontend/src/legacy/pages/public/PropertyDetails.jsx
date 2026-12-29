@@ -3,6 +3,7 @@ import { useParams, Link } from "react-router-dom";
 import PropertyDetailsView from "../../components/property/PropertyDetails";
 import Input from "../../components/common/Input";
 import Button from "../../components/common/Button";
+import { PropertyDetailSkeleton } from "../../components/common/Skeleton";
 import inquiryService from "../../services/inquiryService";
 import propertyService from "../../services/propertyService";
 import reviewService from "../../services/reviewService";
@@ -365,11 +366,7 @@ export default function PropertyDetails() {
         </Link>
       </div>
 
-      {loading && (
-        <div className="tn-container">
-          <p>Loading property...</p>
-        </div>
-      )}
+      {loading && <PropertyDetailSkeleton />}
 
       {!loading && error && (
         <div className="tn-container">

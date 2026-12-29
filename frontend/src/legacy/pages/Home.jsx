@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import SearchBar from "../components/search/SearchBar";
 import SectionTitle from "../components/common/SectionTitle";
 import PropertyGrid from "../components/property/PropertyGrid";
+import { PropertyGridSkeleton } from "../components/common/Skeleton";
 import useProperties from "../hooks/useProperties";
 import "../styles/home.css";
 
@@ -236,10 +237,7 @@ export default function Home() {
         </div>
 
         {loading ? (
-          <div className="home-message">
-            <span className="loader" />
-            <p>Discovering properties...</p>
-          </div>
+          <PropertyGridSkeleton count={3} />
         ) : error ? (
           <div className="home-message home-error">
             <p>{error}</p>

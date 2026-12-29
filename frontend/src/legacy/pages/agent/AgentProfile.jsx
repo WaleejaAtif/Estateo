@@ -3,6 +3,7 @@ import DashboardHeader from "../../components/dashboard/DashboardHeader";
 import Button from "../../components/common/Button";
 import Input from "../../components/common/Input";
 import Select from "../../components/common/Select";
+import { FormSkeleton } from "../../components/common/Skeleton";
 import agentService from "../../services/agentService";
 
 const AVAILABILITY_OPTIONS = [
@@ -114,7 +115,7 @@ export default function AgentProfile() {
 
       <div className="tn-buyer-panel">
         {loading ? (
-          <p>Loading profile…</p>
+          <FormSkeleton fields={6} />
         ) : (
           <form className="tn-form" onSubmit={handleSubmit} noValidate>
             <div className="tn-form-grid-2">

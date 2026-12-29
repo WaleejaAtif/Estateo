@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import PropertyBadge from "./PropertyBadge";
+import ImageWithSkeleton from "../common/ImageWithSkeleton";
 
 function fallbackPrice(price, currency = "PKR") {
   if (price === undefined || price === null || price === "") return "Price on Request";
@@ -75,14 +76,12 @@ export default function PropertyCard({
     <article className="tn-prop-card">
       <div className="tn-prop-media">
         <Link to={propId ? `/properties/${propId}` : "/properties"} className="tn-prop-img-link">
-          <img
+          <ImageWithSkeleton
+            key={coverImage}
             src={coverImage}
             alt={title}
             className="tn-prop-img"
             loading="lazy"
-            onError={(e) => {
-              e.currentTarget.src = "/images/placeholders/property-placeholder.jpg";
-            }}
           />
         </Link>
 

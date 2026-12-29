@@ -7,6 +7,7 @@ import Button from "../../components/common/Button";
 import Modal from "../../components/common/Modal";
 import Input from "../../components/common/Input";
 import Select from "../../components/common/Select";
+import { ListSkeleton } from "../../components/common/Skeleton";
 import agentService from "../../services/agentService";
 import dealService from "../../services/dealService";
 import DealDetail from "../../components/deals/DealDetail";
@@ -348,7 +349,7 @@ export default function AgentDeals() {
         closeOnBackdrop
       >
         {detailLoading || !detailDeal ? (
-          <p className="tn-buyer-cell-sub">Loading deal…</p>
+          <ListSkeleton count={4} />
         ) : (
           <DealDetail
             deal={detailDeal}

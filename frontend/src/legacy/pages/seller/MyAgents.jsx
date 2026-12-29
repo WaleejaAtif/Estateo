@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import Button from "../../components/common/Button";
 import DashboardHeader from "../../components/dashboard/DashboardHeader";
 import StatusBadge from "../../components/dashboard/StatusBadge";
+import { GridSkeleton, ListSkeleton } from "../../components/common/Skeleton";
 import agentService from "../../services/agentService";
 import { formatListingType } from "../../utils/formatListingType";
 
@@ -152,7 +153,7 @@ export default function MyAgents() {
         </div>
 
         {loading ? (
-          <div className="tn-seller-agents-empty">Loading your agents…</div>
+          <GridSkeleton className="tn-seller-agent-grid" count={3} />
         ) : agents.length ? (
           <div className="tn-seller-agent-grid">
             {agents.map((agent) => {
@@ -241,7 +242,7 @@ export default function MyAgents() {
         </div>
 
         {loading ? (
-          <div className="tn-seller-agents-empty">Loading property assignments…</div>
+          <ListSkeleton count={4} />
         ) : properties.length ? (
           <div className="tn-seller-assignment-list">
             {properties.map((property) => {

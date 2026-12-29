@@ -169,31 +169,31 @@ export default function AgentDashboard() {
       )}
 
       <div className="tn-stats-grid">
-        <StatsCard
+        <StatsCard loading={loading}
           title="Assigned Properties"
           value={loading ? "—" : stats?.totalProperties ?? 0}
           icon="⌂"
           subtitle={`${stats?.saleProperties ?? 0} sale · ${stats?.rentProperties ?? 0} rent`}
         />
-        <StatsCard
+        <StatsCard loading={loading}
           title="New Inquiries"
           value={loading ? "—" : stats?.pendingInquiries ?? 0}
           icon="✉"
           subtitle={`${stats?.totalInquiries ?? 0} total inquiries`}
         />
-        <StatsCard
+        <StatsCard loading={loading}
           title="Upcoming Visits"
           value={loading ? "—" : stats?.upcomingVisits ?? 0}
           icon="◷"
           subtitle="Scheduled or confirmed"
         />
-        <StatsCard
+        <StatsCard loading={loading}
           title="Active Deals"
           value={loading ? "—" : stats?.activeDeals ?? 0}
           icon="◆"
           subtitle={`${stats?.completedDeals ?? 0} completed`}
         />
-        <StatsCard
+        <StatsCard loading={loading}
           title="Avg. Rating"
           value={loading ? "—" : stats?.averageRating ?? "—"}
           icon="★"

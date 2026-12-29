@@ -156,31 +156,31 @@ export default function AdminDashboard({ user: fallbackUser }) {
       )}
 
       <div className="tn-stats-grid">
-        <StatsCard
+        <StatsCard loading={loading}
           title="Registered Users"
           value={loading ? "—" : stats?.users?.total ?? 0}
           icon="◈"
           subtitle="Buyers, sellers & agents"
         />
-        <StatsCard
+        <StatsCard loading={loading}
           title="Total Listings"
           value={loading ? "—" : propertyStats.total ?? 0}
           icon="❖"
           subtitle="Across all statuses"
         />
-        <StatsCard
+        <StatsCard loading={loading}
           title="Pending Approvals"
           value={loading ? "—" : propertyStats.pending ?? 0}
           icon="◷"
           subtitle="Awaiting admin review"
         />
-        <StatsCard
+        <StatsCard loading={loading}
           title="Saved Drafts"
           value={loading ? "—" : propertyStats.draft ?? 0}
           icon="▤"
           subtitle="Private seller listings"
         />
-        <StatsCard
+        <StatsCard loading={loading}
           title="Open Inquiries"
           value={loading ? "—" : stats?.inquiries?.new ?? 0}
           icon="✉"

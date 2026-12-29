@@ -4,6 +4,7 @@ import Input from "../../components/common/Input";
 import DatePicker from "../../components/common/DatePicker";
 import Select from "../../components/common/Select";
 import Button from "../../components/common/Button";
+import { FormSkeleton } from "../../components/common/Skeleton";
 import buyerService from "../../services/buyerService";
 
 const DEFAULT_PREFERENCES = {
@@ -175,7 +176,7 @@ export default function BuyerPreferences() {
           </div>
         )}
         {loading ? (
-          <p>Loading your preferences…</p>
+          <FormSkeleton fields={5} />
         ) : (
           <form className="tn-form" onSubmit={handleSave}>
             <Select

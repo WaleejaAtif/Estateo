@@ -377,7 +377,7 @@ export default function BuyerPaymentAgreements() {
             label="Deal"
             name="deal"
             options={[
-              { value: "", label: dealsLoading ? "Loading deals..." : "Select a deal" },
+              { value: "", label: "Select a deal" },
               ...deals.map((deal) => ({
                 value: deal._id,
                 label: `${deal.property?.title || "Property"} — ${deal.status}`,
@@ -385,6 +385,7 @@ export default function BuyerPaymentAgreements() {
             ]}
             value={form.deal}
             onChange={handleFormChange}
+            disabled={dealsLoading}
             required
           />
           <Select

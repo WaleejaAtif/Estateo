@@ -99,13 +99,13 @@ export default function AgentPerformance() {
       )}
 
       <div className="tn-stats-grid">
-        <StatsCard
+        <StatsCard loading={loading}
           title="Total Deals"
           value={loading ? "—" : totalDeals}
           icon="◆"
           subtitle={`${completedDeals} completed`}
         />
-        <StatsCard
+        <StatsCard loading={loading}
           title="Conversion Rate"
           value={
             loading ? "—" : `${performance?.conversionRate ?? 0}%`
@@ -113,7 +113,7 @@ export default function AgentPerformance() {
           icon="↗"
           subtitle={`${performance?.resolvedInquiries ?? 0} of ${performance?.totalInquiries ?? 0} inquiries resolved`}
         />
-        <StatsCard
+        <StatsCard loading={loading}
           title="Avg. Rating"
           value={
             loading
@@ -125,7 +125,7 @@ export default function AgentPerformance() {
           icon="★"
           subtitle={`${performance?.reviewCount ?? 0} customer reviews`}
         />
-        <StatsCard
+        <StatsCard loading={loading}
           title="Assignments"
           value={
             loading ? "—" : saleProperties + rentProperties

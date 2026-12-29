@@ -6,6 +6,7 @@ import Button from "../../components/common/Button";
 import Modal from "../../components/common/Modal";
 import Pagination from "../../components/common/Pagination";
 import Select from "../../components/common/Select";
+import { Skeleton } from "../../components/common/Skeleton";
 import adminService from "../../services/adminService";
 
 const PAGE_SIZE = 10;
@@ -318,7 +319,13 @@ export default function AdminContactMessages() {
 
       <div className="tn-admin-panel">
         <div className="tn-admin-panel-header">
-          <h2>{loading ? "Loading messages…" : `${total} contact messages`}</h2>
+          <h2>
+            {loading ? (
+              <Skeleton className="tn-skeleton-line" style={{ width: 140, height: 18 }} />
+            ) : (
+              `${total} contact messages`
+            )}
+          </h2>
         </div>
         <DataTable
           columns={columns}

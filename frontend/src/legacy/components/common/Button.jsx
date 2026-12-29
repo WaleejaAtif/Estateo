@@ -20,10 +20,14 @@ export default function Button({
       className={`tn-btn tn-btn--${variant} tn-btn--${size} ${
         fullWidth ? "tn-btn--full" : ""
       } ${className}`.trim()}
+      aria-busy={loading || undefined}
       {...props}
     >
-      {loading && <span className="tn-btn-spinner" aria-hidden="true" />}
-      <span className="tn-btn-label">{children}</span>
+      {loading ? (
+        <span className="tn-btn-skeleton" aria-hidden="true" />
+      ) : (
+        <span className="tn-btn-label">{children}</span>
+      )}
     </button>
   );
 }

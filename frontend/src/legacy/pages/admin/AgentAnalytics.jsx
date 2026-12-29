@@ -139,37 +139,37 @@ export default function AgentAnalytics() {
       )}
 
       <div className="tn-stats-grid">
-        <StatsCard
+        <StatsCard loading={loading}
           title="Total Agents"
           value={loading ? "—" : totals.totalAgents ?? 0}
           icon="♟"
           subtitle={`${totals.activeAgents ?? 0} verified/active`}
         />
-        <StatsCard
+        <StatsCard loading={loading}
           title="Pending Verification"
           value={loading ? "—" : totals.pendingVerification ?? 0}
           icon="◷"
           subtitle={`${totals.suspendedAgents ?? 0} suspended`}
         />
-        <StatsCard
+        <StatsCard loading={loading}
           title="Assigned Properties"
           value={loading ? "—" : totals.assignedProperties ?? 0}
           icon="⌂"
           subtitle="Across all agents"
         />
-        <StatsCard
+        <StatsCard loading={loading}
           title="Completed Deals"
           value={loading ? "—" : totals.completedDeals ?? 0}
           icon="◆"
           subtitle={`${totals.activeDeals ?? 0} in progress · ${totals.cancelledDeals ?? 0} cancelled`}
         />
-        <StatsCard
+        <StatsCard loading={loading}
           title="Total Inquiries"
           value={loading ? "—" : totals.totalInquiries ?? 0}
           icon="✉"
           subtitle="On agent-assigned properties"
         />
-        <StatsCard
+        <StatsCard loading={loading}
           title="Property Visits"
           value={loading ? "—" : totals.totalVisits ?? 0}
           icon="⌖"

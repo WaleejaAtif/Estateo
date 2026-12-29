@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import Modal from "../common/Modal";
+import { ListSkeleton } from "../common/Skeleton";
+import ImageWithSkeleton from "../common/ImageWithSkeleton";
 import FavoriteFeedback from "./FavoriteFeedback";
 
 const formatReviewDate = (date) => {
@@ -43,11 +45,9 @@ export default function PropertyDetails({
   onCloseInquiry,
 }) {
   const [activeImgIdx, setActiveImgIdx] = useState(0);
-  const [imageFailed, setImageFailed] = useState(false);
 
   useEffect(() => {
     setActiveImgIdx(0);
-    setImageFailed(false);
   }, [property?._id]);
 
   if (!property) return null;
@@ -147,7 +147,6 @@ export default function PropertyDetails({
   ].filter(Boolean);
 
   const changeImage = (direction) => {
-    setImageFailed(false);
     setActiveImgIdx((current) => {
       if (direction === "previous") {
         return current === 0 ? galleryImages.length - 1 : current - 1;
@@ -207,20 +206,13 @@ export default function PropertyDetails({
         <div className="tn-pd-gallery-card">
           <div className="tn-pd-stage">
             {galleryImages.length > 0 ? (
-              <>
-                {imageFailed && (
-                  <div className="tn-pd-image-placeholder">
-                    Property image unavailable
-                  </div>
-                )}
-                <img
-                  src={galleryImages[activeImgIdx]}
-                  alt={`${title} view ${activeImgIdx + 1}`}
-                  className="tn-pd-main-img"
-                  style={{ display: imageFailed ? "none" : "block" }}
-                  onError={() => setImageFailed(true)}
-                />
-              </>
+              <ImageWithSkeleton
+                key={galleryImages[activeImgIdx]}
+                src={galleryImages[activeImgIdx]}
+                alt={`${title} view ${activeImgIdx + 1}`}
+                className="tn-pd-main-img"
+                wrapperClassName="tn-img-skeleton--fill"
+              />
             ) : (
               <div className="tn-pd-image-placeholder is-visible">
                 No property images available
@@ -264,13 +256,10 @@ export default function PropertyDetails({
                   className={`tn-pd-thumb ${
                     index === activeImgIdx ? "is-active" : ""
                   }`}
-                  onClick={() => {
-                    setActiveImgIdx(index);
-                    setImageFailed(false);
-                  }}
+                  onClick={() => setActiveImgIdx(index)}
                   aria-label={`View photo ${index + 1}`}
                 >
-                  <img src={src} alt="" />
+                  <ImageWithSkeleton src={src} alt="" loading="lazy" />
                 </button>
               ))}
             </div>
@@ -503,9 +492,7 @@ export default function PropertyDetails({
                       {agentReviewsError}
                     </p>
                   ) : agentReviewsLoading ? (
-                    <p className="tn-pd-agent-review-state">
-                      Loading agent reviews…
-                    </p>
+                    <ListSkeleton count={3} />
                   ) : agentReviews.length ? (
                     agentReviews.slice(0, 3).map((review) => (
                       <article key={review._id}>
@@ -548,7 +535,7 @@ export default function PropertyDetails({
             </div>
           )}
           {reviewsLoading ? (
-            <p>Loading reviews…</p>
+            <ListSkeleton count={3} />
           ) : reviews.length ? (
             <div className="tn-prop-review-list">
               {reviews.map((review) => (

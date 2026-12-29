@@ -1,4 +1,4 @@
-import Spinner from "./Spinner";
+import { SkeletonBox } from "./Skeleton";
 
 export default function Loader({
   text = "Curating listings...",
@@ -8,10 +8,14 @@ export default function Loader({
   return (
     <div
       className={`tn-loader ${fullScreen ? "tn-loader--fullscreen" : ""}`}
-      aria-live="polite"
+      role="status"
+      aria-label={text}
     >
-      <Spinner size={size} label={text} />
-      {text && <p className="tn-loader-text">{text}</p>}
+      <SkeletonBox
+        className={
+          fullScreen ? "tn-loader-skeleton tn-loader-skeleton--screen" : "tn-loader-skeleton"
+        }
+      />
     </div>
   );
 }

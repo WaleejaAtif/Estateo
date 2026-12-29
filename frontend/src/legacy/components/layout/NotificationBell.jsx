@@ -3,6 +3,7 @@ import { Bell, CheckCheck, RefreshCw, Trash2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useNotifications } from "../../context/NotificationContext";
 import { useAuth } from "../../hooks/useAuth";
+import { ListSkeleton } from "../common/Skeleton";
 
 const formatDate = (date) => {
   const parsedDate = new Date(date);
@@ -191,7 +192,7 @@ export default function NotificationBell() {
           )}
 
           {loading && notifications.length === 0 ? (
-            <p className="tn-notification-empty">Loading notifications…</p>
+            <ListSkeleton count={4} />
           ) : notifications.length === 0 ? (
             <p className="tn-notification-empty">You have no notifications yet.</p>
           ) : (

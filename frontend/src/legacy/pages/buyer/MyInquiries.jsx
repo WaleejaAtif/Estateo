@@ -6,6 +6,7 @@ import StatusBadge from "../../components/dashboard/StatusBadge";
 import Modal from "../../components/common/Modal";
 import Button from "../../components/common/Button";
 import Pagination from "../../components/common/Pagination";
+import { Skeleton } from "../../components/common/Skeleton";
 import inquiryService from "../../services/inquiryService";
 
 const FILTERS = ["All", "Pending", "Scheduled", "Resolved"];
@@ -172,7 +173,13 @@ export default function MyInquiries() {
 
       <div className="tn-buyer-panel">
         <div className="tn-buyer-panel-header">
-          <h2>{loading ? "Loading inquiries…" : `${total} inquiries`}</h2>
+          <h2>
+            {loading ? (
+              <Skeleton className="tn-skeleton-line" style={{ width: 120, height: 18 }} />
+            ) : (
+              `${total} inquiries`
+            )}
+          </h2>
         </div>
         <DataTable
           columns={columns}

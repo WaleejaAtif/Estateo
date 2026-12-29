@@ -1,5 +1,5 @@
 import PropertyCard from "./PropertyCard";
-import Loader from "../common/Loader";
+import { PropertyGridSkeleton } from "../common/Skeleton";
 import EmptyState from "../common/EmptyState";
 
 export default function PropertyGrid({
@@ -13,7 +13,7 @@ export default function PropertyGrid({
   onEmptyAction,
 }) {
   if (loading) {
-    return <Loader text="Loading signature properties..." />;
+    return <PropertyGridSkeleton count={6} />;
   }
 
   if (!Array.isArray(properties) || properties.length === 0) {

@@ -6,6 +6,7 @@ import Button from "../../components/common/Button";
 import Modal from "../../components/common/Modal";
 import Pagination from "../../components/common/Pagination";
 import Select from "../../components/common/Select";
+import { Skeleton } from "../../components/common/Skeleton";
 import agentService from "../../services/agentService";
 
 const PAGE_SIZE = 10;
@@ -235,7 +236,13 @@ export default function AgentContactMessages() {
 
       <div className="tn-buyer-panel">
         <div className="tn-buyer-panel-header">
-          <h2>{loading ? "Loading messages…" : `${total} assigned messages`}</h2>
+          <h2>
+            {loading ? (
+              <Skeleton className="tn-skeleton-line" style={{ width: 140, height: 18 }} />
+            ) : (
+              `${total} assigned messages`
+            )}
+          </h2>
         </div>
         <DataTable
           columns={columns}

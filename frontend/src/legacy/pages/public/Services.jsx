@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import Button from "../../components/common/Button";
+import { GridSkeleton } from "../../components/common/Skeleton";
 import api from "../../services/api";
 
 const HERO_IMAGE_URL =
@@ -125,7 +126,7 @@ export default function Services() {
 
           <div className="tn-services-grid">
             {loading ? (
-              <p role="status">Loading services...</p>
+              <GridSkeleton bare count={6} />
             ) : loadError ? (
               <p role="alert">{loadError}</p>
             ) : services.map((service, idx) => (

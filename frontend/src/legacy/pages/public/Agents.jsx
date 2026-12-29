@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import Button from "../../components/common/Button";
+import { AgentGridSkeleton } from "../../components/common/Skeleton";
+import ImageWithSkeleton from "../../components/common/ImageWithSkeleton";
 import agentService from "../../services/agentService";
 
 const AGENTS_HERO_IMAGE =
@@ -288,9 +290,7 @@ export default function Agents() {
           </div>
 
           {loading ? (
-            <div className="tn-agt-empty" role="status">
-              <p>Loading available advisors...</p>
-            </div>
+            <AgentGridSkeleton count={6} />
           ) : error ? (
             <div className="tn-agt-empty" role="alert">
               <h3>Advisors could not be loaded</h3>
@@ -314,13 +314,12 @@ export default function Agents() {
                   <article key={agent._id} className="tn-agt-dir-card">
                     <div className="tn-agt-photo-col">
                       {agent.profileImage && (
-                        <img
+                        <ImageWithSkeleton
+                          key={agent.profileImage}
                           src={agent.profileImage}
                           alt={agent.name}
                           className="tn-agt-photo"
-                          onError={(event) => {
-                            event.currentTarget.style.display = "none";
-                          }}
+                          wrapperClassName="tn-img-skeleton--fill"
                         />
                       )}
                       <span className="tn-agt-photo-initials">{initials}</span>

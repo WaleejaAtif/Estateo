@@ -1,4 +1,4 @@
-import Loader from "../common/Loader";
+import { TableSkeleton } from "../common/Skeleton";
 import EmptyState from "../common/EmptyState";
 
 export default function DataTable({
@@ -13,7 +13,7 @@ export default function DataTable({
   onRowClick,
 }) {
   if (loading) {
-    return <Loader text="Loading records..." />;
+    return <TableSkeleton columns={columns.length || 5} rows={6} />;
   }
 
   if (!Array.isArray(data) || data.length === 0) {
